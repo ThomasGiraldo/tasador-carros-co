@@ -1,0 +1,25 @@
+# Datos: no se suben (licencias y tamaño)
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+
+# Modelos y datasets de visión
+vision/datasets/
+vision/runs/
+*.pt
+*.onnx
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
