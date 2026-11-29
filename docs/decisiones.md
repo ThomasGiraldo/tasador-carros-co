@@ -54,3 +54,18 @@ Experimento 03b: `yolo11s` (9,4 M parámetros, 100 épocas) frente al modelo bas
 Con 3,6 veces más parámetros y el doble de épocas, la mejora es de un punto, dentro del ruido. Las clases difíciles siguen igual: abolladura leve (0,07), grieta en pieza (0,17), abolladura moderada (0,23), rayón (0,29). La única subida grande (espejo roto, de 0,81 a 0,95) no es confiable: solo hay 4 ejemplos en validación.
 
 **Conclusión:** el límite no es la capacidad del modelo sino los datos. Las tres gravedades de abolladura las definió a ojo quien etiquetó el dataset, y la matriz de confusión ya mostraba que el modelo las confunde entre sí o no las ve. El siguiente experimento cambia el problema, no el modelo. Se mantiene `yolo11n`: es igual de bueno, tres veces más liviano y más rápido para la app.
+
+## 2026-11-29 · Detector de daños: unir las gravedades de abolladura
+
+Experimento 03c. Hipótesis: las gravedades de abolladura (leve, moderada, severa) están etiquetadas de forma inconsistente.
+
+Al revisar las etiquetas, la hipótesis se descartó en parte. El tamaño del daño separa bien las gravedades (medianas de 2 %, 10 % y 31 % de la foto), así que quien etiquetó siguió un criterio bastante consistente. Las abolladuras leves fallan por ser pequeñas y sutiles.
+
+Al unir las tres gravedades en una clase y reentrenar `yolo11n` con los mismos parámetros:
+
+| | Base (tres gravedades, ponderadas) | Clase unida |
+|---|---|---|
+| mAP50 | 0,232 | 0,275 |
+| Recall | 0,214 | 0,277 |
+
+**Decisión:** se usa el modelo de clases unidas, y la gravedad se calcula aparte con el área del daño. Es más simple y más explicable en la app. El detector queda en pausa para avanzar con el modelo de precios. Si se retoma, la opción con mejor justificación es segmentación (`yolo11n-seg`): 624 de 625 abolladuras en train ya están etiquetadas como polígonos.
