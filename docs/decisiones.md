@@ -23,3 +23,34 @@ Ninguna fuente abierta tiene precio, kilometraje y ciudad de carros usados en Co
 ## 2026-11-28 · Daños: Roboflow (CC BY 4.0) en lugar de CarDD
 
 CarDD es el dataset académico de mejor calidad (4.000 imágenes, 6 tipos de daño), pero exige permiso previo de sus autores y prohíbe redistribuirlo, lo que complica una demo pública. Se usa "Car Damaged Severity Detection" de Roboflow Universe (CC BY 4.0), que además separa la gravedad (leve, moderado, severo), justo lo que necesita el ajuste de precio.
+
+## 2026-11-29 · Protocolo de recolección de anuncios
+
+La recolección se estandarizó para que todas las ciudades sean comparables:
+
+- **Fuente:** resultados de búsqueda de Mercado Libre, capturados en pantalla y transcritos. No se recorre el sitio de forma automática.
+- **Ciudades (10):** Barranquilla, Cartagena, Santa Marta (Caribe); Manizales, Pereira, Armenia (Eje Cafetero); Bogotá; Medellín; Cali; Bucaramanga.
+- **Categorías por ciudad:** gasolina automática (2 páginas), gasolina mecánica (2 páginas), diésel (1 página) e híbrido (1 página). Gas y eléctrico no se recolectan porque hay muy pocos anuncios.
+- **Filtros fijos:** usado, sin el filtro de dueño directo, orden "Más relevantes".
+- **Lote:** cada anuncio guarda la búsqueda de la que salió (ciudad-combustible-caja-página), para rastrearlo y detectar duplicados entre búsquedas.
+- **Tamaño:** entre 1.500 y 2.000 anuncios como techo. Alcanza para medir el efecto de región, caja y combustible, y sigue siendo un muestreo para un estudio, no una copia del sitio.
+
+Consecuencias que hay que tener en cuenta en el análisis:
+
+- La muestra está **balanceada a propósito** (el mismo número de automáticos y mecánicos por ciudad), así que no refleja la proporción real del mercado. Sirve para medir efectos, no para describir el mercado.
+- "Más relevantes" prioriza anuncios destacados, muchas veces de concesionarios. Puede sesgar los precios hacia arriba.
+- Una primera tanda de prueba (47 anuncios de Manizales sin filtro de combustible) se descartó por no cumplir el estándar.
+
+## 2026-11-29 · Detector de daños: un modelo más grande no mejora
+
+Experimento 03b: `yolo11s` (9,4 M parámetros, 100 épocas) frente al modelo base `yolo11n` (2,6 M parámetros, 50 épocas), comparados en validación.
+
+| | Base (yolo11n) | yolo11s |
+|---|---|---|
+| mAP50 | 0,513 | 0,523 |
+| Precisión | 0,574 | 0,581 |
+| Recall | 0,505 | 0,480 |
+
+Con 3,6 veces más parámetros y el doble de épocas, la mejora es de un punto, dentro del ruido. Las clases difíciles siguen igual: abolladura leve (0,07), grieta en pieza (0,17), abolladura moderada (0,23), rayón (0,29). La única subida grande (espejo roto, de 0,81 a 0,95) no es confiable: solo hay 4 ejemplos en validación.
+
+**Conclusión:** el límite no es la capacidad del modelo sino los datos. Las tres gravedades de abolladura las definió a ojo quien etiquetó el dataset, y la matriz de confusión ya mostraba que el modelo las confunde entre sí o no las ve. El siguiente experimento cambia el problema, no el modelo. Se mantiene `yolo11n`: es igual de bueno, tres veces más liviano y más rápido para la app.
