@@ -30,6 +30,26 @@ La app final recibe los datos del carro y sus fotos, y devuelve un **rango de pr
 | 3. Detector de daños | En curso |
 | 4. App | Pendiente |
 
+## Resultados del detector de daños
+
+Evaluación en el conjunto de **test** (496 fotos que el modelo nunca vio). mAP50 mide qué tan bien encuentra y ubica cada daño (1 es perfecto).
+
+| Modelo | mAP50 global | Notebook |
+|---|---|---|
+| Base: `yolo11n`, 50 épocas | 0,519 | [`03_detector_danos`](notebooks/03_detector_danos.ipynb) |
+
+Por tipo de daño, el modelo base se divide en dos grupos:
+
+| Daños con forma definida | mAP50 | Daños de superficie | mAP50 |
+|---|---|---|---|
+| Llanta pinchada | 0,94 | Abolladura severa | 0,52 |
+| Vidrio roto | 0,80 | Abolladura moderada | 0,33 |
+| Farola rota | 0,80 | Grieta en pieza | 0,25 |
+| Espejo roto (solo 7 ejemplos) | 0,71 | Rayón | 0,23 |
+| | | Abolladura leve | 0,09 |
+
+La matriz de confusión muestra dos problemas distintos: las abolladuras leves casi no se detectan (el modelo no las ve), y los rayones tienen muchos falsos positivos (marca reflejos o suciedad como rayón). Para el precio, el segundo es más grave: inventar un daño le baja el valor a un carro sano.
+
 ## Estructura
 
 ```
