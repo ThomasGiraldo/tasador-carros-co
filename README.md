@@ -1,6 +1,6 @@
 # Tasador de carros usados en Colombia
 
-> 🚧 **En construcción.** Este README se actualiza a medida que avanza el proyecto.
+>  **En construcción.** Este README se actualiza a medida que avanza el proyecto.
 
 ¿Cuánto vale mi carro, aquí y en este estado? Este proyecto estima el valor comercial de un carro usado en Colombia a partir de su referencia, año, kilometraje, región y **fotos del estado del vehículo**, y explica de dónde sale cada ajuste.
 
@@ -24,11 +24,11 @@ La app final recibe los datos del carro y sus fotos, y devuelve un **rango de pr
 
 | Fase | Estado |
 |---|---|
-| 0. Validar fuentes de datos | ✅ Hecha (ver [`docs/decisiones.md`](docs/decisiones.md)) |
-| 1. Valor base (Fasecolda) | ⏳ Esperando respuesta de Fasecolda |
-| 2. Ajuste por km y región | 🔄 Recolectando anuncios (meta: 400) |
-| 3. Detector de daños | 🔄 En curso |
-| 4. App | ⬜ Pendiente |
+| 0. Validar fuentes de datos | Hecha (ver [`docs/decisiones.md`](docs/decisiones.md)) |
+| 1. Valor base (Fasecolda) |  Esperando respuesta de Fasecolda |
+| 2. Ajuste por km y región |  Recolectando anuncios (meta: 400) |
+| 3. Detector de daños |  En curso |
+| 4. App |  Pendiente |
 
 ## Estructura
 
