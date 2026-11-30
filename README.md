@@ -26,7 +26,7 @@ La app final recibe los datos del carro y sus fotos, y devuelve un **rango de pr
 |---|---|
 | 0. Validar fuentes de datos | Hecha (ver [`docs/decisiones.md`](docs/decisiones.md)) |
 | 1. Valor base (Fasecolda) | Esperando respuesta de Fasecolda |
-| 2. Ajuste por km y región | Recolectando anuncios (meta: 400) |
+| 2. Ajuste por km y región | 2.541 anuncios recolectados; limpieza en curso |
 | 3. Detector de daños | En curso |
 | 4. App | Pendiente |
 
@@ -36,7 +36,7 @@ Evaluación en el conjunto de **test** (496 fotos que el modelo nunca vio). mAP5
 
 | Modelo | mAP50 global | Notebook |
 |---|---|---|
-| Base: `yolo11n`, 50 épocas | 0,519 | [`03_detector_danos`](notebooks/03_detector_danos.ipynb) |
+| Base: `yolo11n`, 50 épocas | 0,519 | [`03_detector_danos`](notebooks/fase3_detector_danos/03_detector_danos.ipynb) |
 
 Por tipo de daño, el modelo base se divide en dos grupos:
 
@@ -55,7 +55,7 @@ La matriz de confusión muestra dos problemas distintos: las abolladuras leves c
 ```
 data/raw/          datos originales (no se suben al repo)
 data/processed/    datos limpios (no se suben al repo)
-notebooks/         análisis y entrenamiento, numerados en orden
+notebooks/         una carpeta por fase: fase1_valor_base, fase2_km_region, fase3_detector_danos
 src/               código reutilizable (limpieza, modelos)
 vision/            detector de daños: configuración y pesos del modelo
 app/               aplicación web

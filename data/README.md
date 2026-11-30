@@ -29,4 +29,4 @@ data/
 | Notas | Blindaje, tipo de híbrido, utilitario, taxi, posibles duplicados y datos por verificar |
 | Lote | Ciudad-Combustible-Caja-página |
 
-La limpieza está en `notebooks/01_limpieza_anuncios.ipynb`.
+La limpieza está en `notebooks/fase2_km_region/01_limpieza_anuncios.ipynb`.
