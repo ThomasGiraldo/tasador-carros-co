@@ -83,3 +83,11 @@ Experimento 03d. Todas las etiquetas del dataset son polígonos (salvo una), as�
 La detección no cambia. La medición sí: una abolladura ocupa en promedio el 62 % de su cuadro, así que medir con cuadros sobreestima el daño. En las predicciones, los choques fuertes se detectan bien y los daños sutiles (pliegues finos, carros oscuros) se escapan.
 
 **Decisión:** se usa el modelo de segmentación para la app. En cuatro experimentos la detección de abolladuras se movió entre 0,23 y 0,28, lo que apunta a un límite de los datos y no del modelo. El detector queda en pausa para avanzar con el modelo de precios. Si se retoma: segmentación con `imgsz=960` para daños pequeños, y RT-DETR como comparación de arquitectura.
+
+## 2026-11-30 · Recolección de anuncios: cierre en 2.541
+
+La meta inicial era 3.000 anuncios de Mercado Libre en 10 ciudades. El protocolo fue el mismo en todas: gasolina automática 2 páginas, gasolina mecánica 2, diésel 1 e híbrido 1. En Cartagena y Santa Marta salieron menos anuncios porque son mercados pequeños. Cuando los anuncios de la ciudad se acaban, Mercado Libre rellena con otras ciudades, sobre todo Bogotá, y algunos de esos ya estaban en la hoja. Esos anuncios de relleno no se cargaron.
+
+Se evaluó completar con más páginas de Bogotá y Medellín, o con otra ciudad de la costa. Se descartó San Andrés porque es puerto libre y sus precios no se forman como en el continente.
+
+**Decisión:** la recolección se cierra en 2.541 anuncios. El total no es el límite del modelo; lo que pesa son las líneas con pocos anuncios, y eso se resuelve en el modelado, agrupando por segmento o usando Fasecolda como valor base. Si la evaluación muestra errores altos en una ciudad o segmento, se recolecta solo eso.
