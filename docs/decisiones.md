@@ -69,3 +69,17 @@ Al unir las tres gravedades en una clase y reentrenar `yolo11n` con los mismos p
 | Recall | 0,214 | 0,277 |
 
 **Decisión:** se usa el modelo de clases unidas, y la gravedad se calcula aparte con el área del daño. Es más simple y más explicable en la app. El detector queda en pausa para avanzar con el modelo de precios. Si se retoma, la opción con mejor justificación es segmentación (`yolo11n-seg`): 624 de 625 abolladuras en train ya están etiquetadas como polígonos.
+
+## 2026-11-29 · Detector de daños: segmentación en vez de cuadros
+
+Experimento 03d. Todas las etiquetas del dataset son polígonos (salvo una), así que se probó `yolo11n-seg`, que aprende el contorno del daño, con las mismas clases y parámetros del 03c.
+
+| | Detector 03c | Segmentación |
+|---|---|---|
+| mAP50 abolladura (cuadro) | 0,275 | 0,277 |
+| Recall abolladura | 0,277 | 0,305 |
+| mAP50 abolladura (máscara) | - | 0,263 |
+
+La detección no cambia. La medición sí: una abolladura ocupa en promedio el 62 % de su cuadro, así que medir con cuadros sobreestima el daño. En las predicciones, los choques fuertes se detectan bien y los daños sutiles (pliegues finos, carros oscuros) se escapan.
+
+**Decisión:** se usa el modelo de segmentación para la app. En cuatro experimentos la detección de abolladuras se movió entre 0,23 y 0,28, lo que apunta a un límite de los datos y no del modelo. El detector queda en pausa para avanzar con el modelo de precios. Si se retoma: segmentación con `imgsz=960` para daños pequeños, y RT-DETR como comparación de arquitectura.
