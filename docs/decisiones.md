@@ -91,3 +91,28 @@ La meta inicial era 3.000 anuncios de Mercado Libre en 10 ciudades. El protocolo
 Se evaluó completar con más páginas de Bogotá y Medellín, o con otra ciudad de la costa. Se descartó San Andrés porque es puerto libre y sus precios no se forman como en el continente.
 
 **Decisión:** la recolección se cierra en 2.541 anuncios. El total no es el límite del modelo; lo que pesa son las líneas con pocos anuncios, y eso se resuelve en el modelado, agrupando por segmento o usando Fasecolda como valor base. Si la evaluación muestra errores altos en una ciudad o segmento, se recolecta solo eso.
+
+## 2026-12-23 · Modelo de precio: Ridge en vez de árboles
+
+Se compararon cinco modelos con validación cruzada de 5 partes. Ridge ganó (6,7 % de error mediano) a Extra Trees (8,9 %), a gradient boosting (9,1 %) y a combinarlos. Con 2.441 anuncios y casi 290 líneas distintas hay pocos datos por línea, y sirve más un modelo que comparte la información de marca, edad y kilometraje entre todas.
+
+Además es aditivo en log(precio), así que la explicación de la app es el modelo mismo y no una aproximación.
+
+- **Límite de la comparación:** los parámetros de Ridge se ajustaron en validación cruzada; los de los árboles se dejaron en valores razonables. Con más ajuste la distancia podría bajar.
+- **Sin esperar a Fasecolda:** el valor base sale de los anuncios. Si la guía llega, entra como una variable más.
+- **Anuncios repetidos:** el mismo carro publicado en dos ciudades queda siempre del mismo lado de la división, para no inflar los resultados.
+- **Se quitó km por año de edad:** hacía que en carros casi nuevos más kilómetros subieran el precio. Hay una prueba que lo vigila.
+
+## 2026-12-23 · App: página estática
+
+El modelo se exporta a un archivo de coeficientes y el navegador hace la cuenta. No necesita servidor, así que se puede publicar gratis en GitHub Pages. Una prueba compara el precio de JavaScript con el de Python. `app/modelo.js` contiene coeficientes y conteos por línea, no anuncios.
+
+## 2026-12-23 · Rango de precio: margen aparte para carros viejos
+
+En la división de test el rango cubría el 75 % de los precios y no el 80 % buscado. Antes de ensancharlo se repitió la prueba con 40 divisiones: el promedio era 81 %, así que esa división había salido desfavorable. Ensanchar todo el rango para corregirla habría sido ajustarse al test.
+
+El promedio sí escondía un problema: en carros de 15 años o más solo cubría el 61 %, y en líneas sin otros anuncios el 51 %. Ahora esos grupos tienen su propio margen. La cobertura sube a 81,8 % y 80,9 %, con un ancho promedio casi igual, y la total queda en 81,5 %. En la división de test original sigue en 75,4 %.
+
+## 2026-12-23 · Caro o barato
+
+La app compara el precio pedido con el rango. Como el rango cubre cerca del 80 % de los precios, más o menos uno de cada diez anuncios sale caro y uno de cada diez barato. Un precio bajo no se presenta como una ganga: puede reflejar daños que el modelo no ve.

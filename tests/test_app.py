@@ -1,0 +1,79 @@
+"""La app en JavaScript tiene que dar el mismo precio que el modelo en Python."""
+import json
+import shutil
+import subprocess
+
+import numpy as np
+import pytest
+
+from src.entrenar import CRUDO, RAIZ
+from src.limpieza import cargar, limpiar
+from src.modelos import ridge
+from src.variables import construir
+
+pytestmark = pytest.mark.skipif(
+    not CRUDO.exists() or not shutil.which("node"), reason="requiere los anuncios y node")
+
+GUION = """
+const m = require(process.argv[1] + '/modelo.js'), {tasar} = require(process.argv[1] + '/tasador.js');
+const carros = JSON.parse(require('fs').readFileSync(0));
+console.log(JSON.stringify(carros.map(c => c.modo === 'km'
+  ? [5000, 20000, 60000, 120000, 250000].map(km => tasar(m, {...c, km}).valor) : tasar(m, c).valor)));
+"""
+
+
+@pytest.fixture(scope="module")
+def anuncios():
+    limpio, _ = limpiar(cargar(CRUDO))
+    x = construir(limpio)
+    return limpio, x, ridge().fit(x, np.log(limpio["precio"]))
+
+
+def _carros(limpio, x):
+    lineas = limpio.groupby(x["referencia"])["linea"].agg(lambda s: s.mode().iloc[0])
+    return [{"marca": f.marca, "linea": lineas[r], "anio": int(f.anio), "km": int(f.km),
+             "ciudad": f.ciudad, "version": f.version, "transmision": f.transmision,
+             "combustible": f.combustible, "tipoHibrido": f.tipo_hibrido,
+             "vendedor": f.vendedor, "blindado": bool(f.blindado)}
+            for f, r in zip(limpio.itertuples(), x["referencia"])]
+
+
+def _node(carros):
+    r = subprocess.run(["node", "-e", GUION, str(RAIZ / "app")], input=json.dumps(carros),
+                       capture_output=True, text=True, check=True)
+    return np.array(json.loads(r.stdout))
+
+
+def test_mismo_precio_que_python(anuncios):
+    limpio, x, modelo = anuncios
+    con_version = x["version"].str.contains(r"[0-8][.,]\d").to_numpy()
+    js, py = _node(_carros(limpio, x)), np.exp(modelo.predict(x))
+    np.testing.assert_allclose(js[con_version], py[con_version], rtol=0.003)
+
+
+def test_mas_kilometraje_nunca_sube_el_precio(anuncios):
+    limpio, x, _ = anuncios
+    precios = _node([c | {"modo": "km"} for c in _carros(limpio, x)[::20]])
+    assert (np.diff(precios, axis=1) < 0).all()
+
+
+def _js(expresion):
+    guion = f"const t = require({json.dumps(str(RAIZ / 'app' / 'tasador.js'))}); console.log(JSON.stringify({expresion}))"
+    return json.loads(subprocess.run(["node", "-e", guion], capture_output=True, text=True, check=True).stdout)
+
+
+@pytest.mark.parametrize("pedido, esperado", [(80, "barato"), (90, "normal"), (110, "normal"), (121, "caro")])
+def test_veredicto(pedido, esperado):
+    assert _js(f"t.comparar({{bajo: 85, valor: 100, alto: 120}}, {pedido}).veredicto") == esperado
+
+
+@pytest.mark.parametrize("texto, pesos", [
+    ("95", 95_000_000), ("95,5", 95_500_000), ("95 millones", 95_000_000),
+    ("$ 95.000.000", 95_000_000), ("95000000", 95_000_000), ("120.500.000", 120_500_000), ("", 0)])
+def test_leer_precio(texto, pesos):
+    assert _js(f"t.leerPrecio({json.dumps(texto)})") == pesos
+
+
+def test_rango_separa_carros_viejos(anuncios):
+    m = _js(f"require({json.dumps(str(RAIZ / 'app' / 'modelo.js'))}).margenes")
+    assert m["muchos_viejo"] > m["muchos"]
