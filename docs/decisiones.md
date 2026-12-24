@@ -116,3 +116,18 @@ El promedio sí escondía un problema: en carros de 15 años o más solo cubría
 ## 2026-12-23 · Caro o barato
 
 La app compara el precio pedido con el rango. Como el rango cubre cerca del 80 % de los precios, más o menos uno de cada diez anuncios sale caro y uno de cada diez barato. Un precio bajo no se presenta como una ganga: puede reflejar daños que el modelo no ve.
+
+## 2026-12-23 · Cuánto aporta la foto al precio
+
+Los anuncios propios no tienen fotos, así que se usó DVM-CAR (Reino Unido, 61.166 fotos frontales con precio, CC BY-NC 4.0) para medir el aporte de la imagen.
+
+| | Error mediano |
+|---|---|
+| Solo foto, 1.000 fotos de entrenamiento | 28,3 % |
+| Solo foto, 48.923 fotos | 14,7 % |
+| Datos básicos con modelo | 8,2 % |
+| Datos básicos con modelo + foto | 7,8 % |
+
+Con pocas fotos la red no sirve; con muchas supera a conocer el precio mediano del modelo (20,4 %). Pero si la ficha ya trae el modelo, la foto solo reduce el error medio un 5,4 % (IC 95 %: 3,4 a 7,4).
+
+**Decisión:** el precio de la app sale de los datos del carro. La foto no se usa para fijar el precio: puede servir para reconocer el modelo y para detectar daños. Detalle en `vision/precio_por_foto/README.md`.

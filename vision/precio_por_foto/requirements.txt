@@ -1,0 +1,8 @@
+torch>=2.4
+timm>=1.0
+numpy>=1.26
+pandas>=2.2
+pyarrow>=16
+pillow>=10
+scikit-learn>=1.5
+matplotlib>=3.8

@@ -2,9 +2,15 @@
 
 **[Probar la app](https://thomasgiraldo.github.io/tasador-carros-co/app/)**: calcula el precio de tu carro y dice si un anuncio está caro o barato.
 
-> **En construcción.** Este README se actualiza a medida que avanza el proyecto.
+[![Captura de la app: precio estimado de un Mazda CX-30, su rango y el veredicto de un anuncio caro](reports/figures/app.png)](https://thomasgiraldo.github.io/tasador-carros-co/app/)
 
-¿Cuánto vale mi carro, aquí y en este estado? Este proyecto estima el valor comercial de un carro usado en Colombia a partir de su referencia, año, kilometraje, región y **fotos del estado del vehículo**, y explica de dónde sale cada ajuste.
+¿Cuánto vale mi carro, aquí y en este estado? Este proyecto estima el valor comercial de un carro usado en Colombia y explica de dónde sale cada peso. Usa 2.541 anuncios recolectados a mano en 10 ciudades, no un dataset de Kaggle.
+
+- **Error mediano de 7,2 %** en anuncios que el modelo nunca vio, frente a 10,2 % de comparar con la mediana de la misma línea y año.
+- **La explicación es el modelo mismo:** cada dato suma o resta un porcentaje, sin aproximaciones por encima.
+- **Corre en el navegador**, sin servidor, y una prueba verifica que JavaScript y Python den el mismo precio.
+
+El precio ya funciona. El descuento por daños a partir de fotos está en construcción.
 
 ## Cómo funciona
 
@@ -16,25 +22,25 @@ Valor estimado = Valor base × Ajuste por kilometraje y región × Ajuste por da
 
 | Pieza | Qué responde | Datos | Técnica |
 |---|---|---|---|
-| **Valor base** | ¿Cuánto vale esta referencia y año en el mercado colombiano? | Guía de Valores de Fasecolda *(solicitud de acceso en trámite)* | Curvas de depreciación por marca y segmento |
-| **Ajuste por km y región** | ¿Cuánto cambia el precio por kilometraje alto o por estar en la costa vs. el interior? | Dataset propio: anuncios reales recolectados a mano | Modelo de la desviación del precio respecto al valor base |
-| **Ajuste por daños** | ¿Qué daños visibles tiene el carro y qué tan graves son? | Dataset público de daños con licencia CC BY 4.0 | Detección de objetos (YOLO) con transfer learning |
+| **Valor base** | ¿Cuánto vale esta línea y año en el mercado colombiano? | Anuncios propios. La Guía de Valores de Fasecolda se sumará si autorizan su uso | Regresión Ridge sobre log(precio) |
+| **Ajuste por km y región** | ¿Cuánto cambia el precio por el kilometraje o la ciudad? | Anuncios propios | El mismo modelo |
+| **Ajuste por daños** | ¿Qué daños visibles tiene el carro? | Dataset público de daños con licencia CC BY 4.0 | Segmentación con YOLO11 y transfer learning |
 
-La app final recibe los datos del carro y sus fotos, y devuelve un **rango de precio** con el desglose de cada ajuste.
+La app recibe los datos del carro y devuelve un **rango de precio** con el desglose de cada ajuste. La versión final también recibirá fotos.
 
 ## Estado
 
 | Fase | Estado |
 |---|---|
 | 0. Validar fuentes de datos | Hecha (ver [`docs/decisiones.md`](docs/decisiones.md)) |
-| 1. Valor base (Fasecolda) | Esperando respuesta de Fasecolda |
+| 1. Valor base con Fasecolda | Esperando respuesta; mientras tanto sale de los anuncios propios |
 | 2. Modelo de precio con km y región | Hecha: 2.441 anuncios limpios, error mediano de 7,2 % en test |
-| 3. Detector de daños | En curso |
+| 3. Detector de daños | En curso: cuatro experimentos hechos, el quinto agrega fotos de carros sanos |
 | 4. App | [Publicada](https://thomasgiraldo.github.io/tasador-carros-co/app/), sin el ajuste por daños |
 
 ## Resultados del modelo de precio
 
-Mientras Fasecolda responde, el valor base también sale de los anuncios propios. El modelo es una regresión Ridge sobre el logaritmo del precio, así que cada dato (línea, año, kilometraje, ciudad) suma o resta un porcentaje que la app puede mostrar.
+El modelo es una regresión Ridge sobre el logaritmo del precio, así que cada dato (línea, año, kilometraje, ciudad) suma o resta un porcentaje que la app puede mostrar.
 
 En **test** (488 anuncios que el modelo nunca vio), el error mediano es de **7,2 %**, frente a 10,2 % de la línea base (la mediana de la misma línea y año). El 88,5 % de las estimaciones queda a menos de 20 % del precio publicado, frente a 73,2 %.
 
@@ -86,6 +92,14 @@ python -m pytest            # incluye que la app dé el mismo precio que Python
 
 La app es una página estática: se abre `app/index.html` en el navegador, sin servidor.
 
+## ¿Y si se estima el precio desde la foto?
+
+Se probó con 61.166 anuncios con foto del Reino Unido, porque los propios no tienen. La foto sola llega a 14,7 % de error mediano. Pero si ya se sabe qué carro es, agregarla baja el error apenas de 8,2 % a 7,8 %: la foto sirve sobre todo para reconocer el carro. Por eso la app calcula el precio con los datos y deja las fotos para los daños.
+
+![Error según el número de fotos y según los datos disponibles](reports/figures/precio_por_foto.png)
+
+El experimento completo está en [`vision/precio_por_foto`](vision/precio_por_foto/README.md).
+
 ## Resultados del detector de daños
 
 Evaluación en el conjunto de **test** (496 fotos que el modelo nunca vio). mAP50 mide qué tan bien encuentra y ubica cada daño (1 es perfecto).
@@ -104,7 +118,9 @@ Por tipo de daño, el modelo base se divide en dos grupos:
 | Espejo roto (solo 7 ejemplos) | 0,71 | Rayón | 0,23 |
 | | | Abolladura leve | 0,09 |
 
-La matriz de confusión muestra dos problemas distintos: las abolladuras leves casi no se detectan (el modelo no las ve), y los rayones tienen muchos falsos positivos (marca reflejos o suciedad como rayón). Para el precio, el segundo es más grave: inventar un daño le baja el valor a un carro sano.
+Después se probaron un modelo más grande, unir las tres gravedades de abolladura y pasar a segmentación ([`03b`](notebooks/fase3_detector_danos/03b_detector_danos_yolo11s.ipynb), [`03c`](notebooks/fase3_detector_danos/03c_detector_danos_deformacion_unida.ipynb) y [`03d`](notebooks/fase3_detector_danos/03d_detector_danos_segmentacion.ipynb)). La detección de abolladuras se mantuvo entre 0,23 y 0,28 de mAP50, medida en validación, así que el límite parece estar en los datos. Se eligió la segmentación porque mide mejor el área del daño. El detalle está en [`docs/decisiones.md`](docs/decisiones.md).
+
+La matriz de confusión del modelo base muestra dos problemas distintos: las abolladuras leves casi no se detectan (el modelo no las ve), y los rayones tienen muchos falsos positivos (marca reflejos o suciedad como rayón). Para el precio, el segundo es más grave: inventar un daño le baja el valor a un carro sano.
 
 ## Estructura
 
@@ -114,7 +130,7 @@ data/processed/    datos limpios (no se suben al repo)
 notebooks/         una carpeta por fase: fase1_valor_base, fase2_km_region, fase3_detector_danos
 src/               código reutilizable (limpieza, modelos, entrenamiento)
 tests/             pruebas de la limpieza y de la app
-vision/            detector de daños: configuración y pesos del modelo
+vision/            experimento de precio por foto
 app/               aplicación web
 reports/figures/   gráficos que usa este README
 docs/              decisiones del proyecto y su porqué
@@ -130,4 +146,5 @@ docs/              decisiones del proyecto y su porqué
 
 - **Fasecolda**, Guía de Valores: uso sujeto a autorización. Los archivos originales no se redistribuyen en este repositorio.
 - **Daños de vehículos**: [Car Damaged Severity Detection](https://universe.roboflow.com/car-damaged-detection-e66m0/car-damaged-severity-detection), Roboflow Universe, licencia CC BY 4.0.
+- **Fotos con precio**: [DVM-CAR](https://deepvisualmarketing.github.io), licencia CC BY-NC 4.0 (solo uso no comercial). No se redistribuyen las fotos y la app no usa ese modelo.
 - **Anuncios**: recolección manual de anuncios públicos, sin datos personales de los vendedores ni fotos de los anuncios.
