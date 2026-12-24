@@ -1,5 +1,7 @@
 # Tasador de carros usados en Colombia
 
+**[Probar la app](https://thomasgiraldo.github.io/tasador-carros-co/app/)**: calcula el precio de tu carro y dice si un anuncio está caro o barato.
+
 > **En construcción.** Este README se actualiza a medida que avanza el proyecto.
 
 ¿Cuánto vale mi carro, aquí y en este estado? Este proyecto estima el valor comercial de un carro usado en Colombia a partir de su referencia, año, kilometraje, región y **fotos del estado del vehículo**, y explica de dónde sale cada ajuste.
@@ -28,7 +30,7 @@ La app final recibe los datos del carro y sus fotos, y devuelve un **rango de pr
 | 1. Valor base (Fasecolda) | Esperando respuesta de Fasecolda |
 | 2. Modelo de precio con km y región | Hecha: 2.441 anuncios limpios, error mediano de 7,2 % en test |
 | 3. Detector de daños | En curso |
-| 4. App | Primera versión en [`app/`](app/index.html), sin el ajuste por daños |
+| 4. App | [Publicada](https://thomasgiraldo.github.io/tasador-carros-co/app/), sin el ajuste por daños |
 
 ## Resultados del modelo de precio
 
