@@ -4,9 +4,9 @@
 
 [![Captura de la app: precio estimado de un Mazda CX-30, su rango, el veredicto de un anuncio caro y el descuento por daños](reports/figures/app.png)](https://thomasgiraldo.github.io/tasador-carros-co/app/)
 
-¿Cuánto vale mi carro, aquí y en este estado? Este proyecto estima el valor comercial de un carro usado en Colombia y explica de dónde sale cada peso. Usa 2.541 anuncios recolectados a mano en 10 ciudades, no un dataset de Kaggle.
+¿Cuánto vale mi carro, aquí y en este estado? Este proyecto estima el valor comercial de un carro usado en Colombia y explica de dónde sale cada peso. Aprende de 4.346 anuncios colombianos recolectados para el proyecto, no de un dataset de Kaggle.
 
-- **Error mediano de 7,2 %** en anuncios que el modelo nunca vio, frente a 10,2 % de comparar con la mediana de la misma línea y año.
+- **Error mediano de 6,6 %** en anuncios que el modelo nunca vio, frente a 9,0 % de comparar con la mediana de la misma línea y año.
 - **La explicación es el modelo mismo:** cada dato suma o resta un porcentaje, sin aproximaciones por encima.
 - **Corre en el navegador**, sin servidor, y una prueba verifica que JavaScript y Python den el mismo precio.
 
@@ -34,7 +34,7 @@ La app recibe los datos del carro y devuelve un **rango de precio** con el desgl
 |---|---|
 | 0. Validar fuentes de datos | Hecha (ver [`docs/decisiones.md`](docs/decisiones.md)) |
 | 1. Valor base con Fasecolda | Esperando respuesta; mientras tanto sale de los anuncios propios |
-| 2. Modelo de precio con km y región | Hecha: 2.441 anuncios limpios, error mediano de 7,2 % en test |
+| 2. Modelo de precio con km y región | Hecha: 4.346 anuncios limpios, error mediano de 6,6 % en test |
 | 3. Detector de daños | En curso: cuatro experimentos hechos, el quinto agrega fotos de carros sanos |
 | 4. App | [Publicada](https://thomasgiraldo.github.io/tasador-carros-co/app/), con descuento por los daños que marca la persona. Falta conectar el detector |
 
@@ -42,26 +42,28 @@ La app recibe los datos del carro y devuelve un **rango de precio** con el desgl
 
 El modelo es una regresión Ridge sobre el logaritmo del precio, así que cada dato (línea, año, kilometraje, ciudad) suma o resta un porcentaje que la app puede mostrar.
 
-En **test** (488 anuncios que el modelo nunca vio), el error mediano es de **7,2 %**, frente a 10,2 % de la línea base (la mediana de la misma línea y año). El 88,5 % de las estimaciones queda a menos de 20 % del precio publicado, frente a 73,2 %.
+En **test** (488 anuncios que el modelo nunca vio), el error mediano es de **6,6 %**, frente a 9,0 % de la línea base (la mediana de la misma línea y año). El 91,2 % de las estimaciones queda a menos de 20 % del precio publicado, frente a 75,6 %.
+
+El test sale solo de la primera muestra (2.441 anuncios limpios de 10 ciudades). Una segunda muestra de 1.905, buscada en las marcas y líneas con menos anuncios, se usa solo para entrenar. En 40 divisiones distintas baja el error mediano de 6,6 % a 6,4 % en total, y de 10,8 % a 8,8 % en las líneas que tenían menos de 5 anuncios.
 
 La elección se hizo antes, con validación cruzada en train:
 
 | Modelo | Error mediano | Error absoluto medio | A menos de 20 % |
 |---|---|---|---|
-| Mediana por referencia y año | 10,3 % | 20,8 M | 71,7 % |
-| Ridge | 6,7 % | 10,6 M | 90,8 % |
-| Extra Trees | 8,9 % | 14,3 M | 79,8 % |
-| Gradient boosting | 9,1 % | 14,0 M | 80,7 % |
-| Combinado (Ridge + árboles) | 7,4 % | 11,8 M | 87,5 % |
+| Mediana por referencia y año | 9,8 % | 16,8 M | 73,7 % |
+| Ridge | 7,1 % | 9,9 M | 88,1 % |
+| Extra Trees | 9,4 % | 13,0 M | 79,3 % |
+| Gradient boosting | 10,1 % | 13,1 M | 78,8 % |
+| Combinado (Ridge + árboles) | 7,9 % | 10,7 M | 85,3 % |
 
-El error depende de cuántos otros anuncios hay de la línea. Por eso el rango es más ancho en las líneas con pocos anuncios, y también en carros de 15 años o más, cuyos precios son más dispersos. El rango busca cubrir el 80 % de los precios. Repitiendo la prueba con 40 divisiones distintas cubre en promedio el 81,5 % (81,8 % en los carros de 15 años o más). En la división de test de arriba cubre el 75,4 %.
+El error depende de cuántos otros anuncios hay de la línea. Por eso el rango es más ancho en las líneas con pocos anuncios, y también en carros de 15 años o más, cuyos precios son más dispersos. El rango busca cubrir el 80 % de los precios. Repitiendo la prueba con 40 divisiones distintas cubre en promedio el 83,1 % (82,2 % en los carros de 15 años o más).
 
 | Otros anuncios de la línea | Casos en test | Error mediano en test | Precios dentro del rango (promedio de 40 pruebas) |
 |---|---|---|---|
-| Ninguno | 21 | 30,1 % | 80,9 % |
-| 1 a 4 | 68 | 10,5 % | 84,7 % |
-| 5 a 14 | 105 | 6,3 % | 81,8 % |
-| 15 o más | 294 | 6,8 % | 80,5 % |
+| Ninguno | 11 | 37,5 % | 86,9 % |
+| 1 a 4 | 18 | 8,0 % | 86,8 % |
+| 5 a 14 | 87 | 6,9 % | 84,1 % |
+| 15 o más | 372 | 6,1 % | 82,5 % |
 
 Si se escribe el precio que piden por un carro, la app lo compara con ese rango: por encima está caro, por debajo está barato.
 
@@ -69,16 +71,16 @@ Si se escribe el precio que piden por un carro, la app lo compara con ese rango:
 
 | Ciudad | Efecto | Intervalo del 95 % |
 |---|---|---|
-| Bucaramanga | 2,7 % | 1,4 % a 4,3 % |
-| Bogotá | 2,5 % | 1,4 % a 3,8 % |
-| Pereira | 1,8 % | 0,6 % a 2,8 % |
-| Manizales | 0,8 % | -0,2 % a 2,0 % |
-| Medellín | 0,4 % | -0,8 % a 1,8 % |
-| Cali | 0,4 % | -0,5 % a 1,6 % |
-| Barranquilla | 0,0 % | -1,0 % a 1,0 % |
-| Armenia | -0,3 % | -1,8 % a 0,9 % |
-| Santa Marta | -3,8 % | -5,4 % a -1,7 % |
-| Cartagena | -4,4 % | -5,8 % a -3,2 % |
+| Bucaramanga | 2,6 % | 1,5 % a 3,9 % |
+| Bogotá | 1,7 % | 0,9 % a 2,7 % |
+| Manizales | 1,6 % | 0,4 % a 2,8 % |
+| Pereira | 1,5 % | 0,5 % a 2,6 % |
+| Medellín | 0,8 % | -0,2 % a 2,1 % |
+| Armenia | 0,3 % | -1,0 % a 1,6 % |
+| Cali | 0,1 % | -0,9 % a 1,0 % |
+| Barranquilla | -0,7 % | -2,0 % a 0,3 % |
+| Santa Marta | -3,3 % | -5,2 % a -1,1 % |
+| Cartagena | -4,4 % | -5,7 % a -3,3 % |
 
 Cartagena y Santa Marta quedan por debajo del promedio, pero Barranquilla no, así que no es un efecto de toda la costa.
 
@@ -146,11 +148,12 @@ docs/              decisiones del proyecto y su porqué
 
 - Las fotos solo muestran daños **visibles** de carrocería, vidrios, farolas y llantas. El estado mecánico no se puede inferir de una foto.
 - El modelo aprende precios **publicados**, no de cierre. El descuento por daños es el costo de repararlos, no lo que baja el precio en ventas reales.
-- El dataset de anuncios es una muestra recolectada a mano, no el mercado completo.
+- El dataset de anuncios es una muestra, no el mercado completo. La segunda parte se buscó a propósito en líneas con pocos anuncios.
+- La app solo tasa en 10 ciudades. Los anuncios de otras ciudades ayudan a entrenar, pero son muy pocos para estimar su efecto.
 
 ## Fuentes de datos y licencias
 
 - **Fasecolda**, Guía de Valores: uso sujeto a autorización. Los archivos originales no se redistribuyen en este repositorio.
 - **Daños de vehículos**: [Car Damaged Severity Detection](https://universe.roboflow.com/car-damaged-detection-e66m0/car-damaged-severity-detection), Roboflow Universe, licencia CC BY 4.0.
 - **Fotos con precio**: [DVM-CAR](https://deepvisualmarketing.github.io), licencia CC BY-NC 4.0 (solo uso no comercial). No se redistribuyen las fotos y la app no usa ese modelo.
-- **Anuncios**: recolección manual de anuncios públicos, sin datos personales de los vendedores ni fotos de los anuncios.
+- **Anuncios**: Mercado Libre (transcritos a mano) y CarroYa, WCAR y Automax (leídos con un navegador automatizado, donde robots.txt lo permite). No incluyen datos personales de los vendedores ni fotos, y no se redistribuyen. Los términos de CarroYa limitan el uso a personal y no comercial, así que este proyecto es educativo y sin fines comerciales.

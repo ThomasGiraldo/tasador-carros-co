@@ -6,13 +6,12 @@ import subprocess
 import numpy as np
 import pytest
 
-from src.entrenar import CRUDO, RAIZ
-from src.limpieza import cargar, limpiar
+from src.entrenar import CRUDO, NUEVOS, RAIZ, anuncios as cargar_anuncios
 from src.modelos import ridge
-from src.variables import construir
+from src.variables import REGION, construir
 
 pytestmark = pytest.mark.skipif(
-    not CRUDO.exists() or not shutil.which("node"), reason="requiere los anuncios y node")
+    not CRUDO.exists() or not NUEVOS.exists() or not shutil.which("node"), reason="requiere los anuncios y node")
 
 GUION = """
 const m = require(process.argv[1] + '/modelo.js'), {tasar} = require(process.argv[1] + '/tasador.js');
@@ -24,7 +23,7 @@ console.log(JSON.stringify(carros.map(c => c.modo === 'km'
 
 @pytest.fixture(scope="module")
 def anuncios():
-    limpio, _ = limpiar(cargar(CRUDO))
+    limpio = cargar_anuncios()
     x = construir(limpio)
     return limpio, x, ridge().fit(x, np.log(limpio["precio"]))
 
@@ -32,7 +31,7 @@ def anuncios():
 def _carros(limpio, x):
     lineas = limpio.groupby(x["referencia"])["linea"].agg(lambda s: s.mode().iloc[0])
     return [{"marca": f.marca, "linea": lineas[r], "anio": int(f.anio), "km": int(f.km),
-             "ciudad": f.ciudad, "version": f.version, "transmision": f.transmision,
+             "ciudad": f.ciudad if f.ciudad in REGION else "Bogotá", "version": f.version, "transmision": f.transmision,
              "combustible": f.combustible, "tipoHibrido": f.tipo_hibrido,
              "vendedor": f.vendedor, "blindado": bool(f.blindado)}
             for f, r in zip(limpio.itertuples(), x["referencia"])]
@@ -46,9 +45,10 @@ def _node(carros):
 
 def test_mismo_precio_que_python(anuncios):
     limpio, x, modelo = anuncios
-    con_version = x["version"].str.contains(r"[0-8][.,]\d").to_numpy()
+    # Fuera de las 10 ciudades la app no tasa, y sin cilindraje usa la versión típica
+    comparable = (x["version"].str.contains(r"[0-8][.,]\d") & (x["ciudad"] != "Otra")).to_numpy()
     js, py = _node(_carros(limpio, x)), np.exp(modelo.predict(x))
-    np.testing.assert_allclose(js[con_version], py[con_version], rtol=0.003)
+    np.testing.assert_allclose(js[comparable], py[comparable], rtol=0.003)
 
 
 def test_mas_kilometraje_nunca_sube_el_precio(anuncios):

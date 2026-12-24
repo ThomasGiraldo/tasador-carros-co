@@ -31,7 +31,7 @@ function efectoVersion(m, texto) {
 function tasar(m, carro) {
   const linea = m.lineas[carro.marca][carro.linea];
   const edad = Math.min(Math.max(m.anio_referencia - carro.anio, 0), m.f_edad.length - 1);
-  const ciudades = Object.keys(m.cat.ciudad);
+  const ciudades = Object.keys(m.regiones);
   const ciudadMedia = promedio(ciudades.map((c) => efectoCiudad(m, c)));
   const kmTipico = m.km_tipico[edad];
   const version = efectoVersion(m, carro.version);

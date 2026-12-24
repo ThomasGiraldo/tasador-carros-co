@@ -14,14 +14,32 @@ from sklearn.model_selection import GroupKFold, GroupShuffleSplit, cross_val_pre
 from src.exportar import aporte_version, exportar, terminos
 from src.limpieza import cargar, limpiar
 from src.modelos import candidatos, ridge
-from src.variables import construir
+from src.variables import REGION, construir, referencia
 
 RAIZ = Path(__file__).resolve().parents[1]
 CRUDO = RAIZ / "data" / "raw" / "anuncios_2026-11-30.csv"
+NUEVOS = RAIZ / "data" / "raw" / "anuncios_nuevos_2026-12-24.csv"
 COBERTURA = 0.80
 TRAMOS = {"ninguno": (0, 1), "pocos": (1, 5), "medio": (5, 15), "muchos": (15, np.inf)}  # anuncios de la referencia
 EDAD_VIEJO = 15  # desde esta edad los precios son más dispersos y el margen se calcula aparte
 REPETICIONES = 40
+
+
+def anuncios():
+    """Une las dos muestras. La columna `original` marca la primera, que es la que se usa para evaluar."""
+    a, b = limpiar(cargar(CRUDO))[0], limpiar(cargar(NUEVOS))[0]
+    df = pd.concat([a.assign(original=True), b.assign(original=False)], ignore_index=True)
+    # Un carro que ya estaba en la primera muestra no entra otra vez
+    carro = pd.MultiIndex.from_arrays([referencia(df["marca"], df["linea"]), df["anio"], df["km"]])
+    repetido = ~df["original"] & carro.isin(carro[df["original"]])
+    return df[~repetido].reset_index(drop=True)
+
+
+def dividir(original, grupos, semilla):
+    """El test sale solo de la muestra original; los anuncios nuevos van siempre a train."""
+    o = np.flatnonzero(original)
+    tr, te = next(GroupShuffleSplit(1, test_size=0.2, random_state=semilla).split(o, groups=grupos.iloc[o]))
+    return np.r_[o[tr], np.flatnonzero(~original)], o[te]
 
 
 def metricas(real, log_pred):
@@ -69,8 +87,8 @@ def dentro_del_rango(xtr, ytr, gtr, xte, yte):
     return np.abs(yte - ridge().fit(xtr, ytr).predict(xte)) <= margen
 
 
-def _una_cobertura(x, y, grupos, semilla):
-    tr, te = next(GroupShuffleSplit(1, test_size=0.2, random_state=semilla).split(x, y, grupos))
+def _una_cobertura(x, y, grupos, original, semilla):
+    tr, te = dividir(original, grupos, semilla)
     xtr, xte = x.iloc[tr], x.iloc[te]
     ok = dentro_del_rango(xtr, y.iloc[tr], grupos.iloc[tr], xte, y.iloc[te])
     n, viejo = soporte(xtr, xte).map(tramo), xte["edad"] >= EDAD_VIEJO
@@ -78,10 +96,10 @@ def _una_cobertura(x, y, grupos, semilla):
             **{t: ok[n == t].mean() for t in TRAMOS}}
 
 
-def cobertura_repetida(x, y, grupos):
+def cobertura_repetida(x, y, grupos, original):
     """Con una sola división la cobertura se mueve unos 2 puntos por azar: se promedian varias."""
     filas = Parallel(n_jobs=-1)(
-        delayed(_una_cobertura)(x, y, grupos, 100 + i) for i in range(REPETICIONES))
+        delayed(_una_cobertura)(x, y, grupos, original, 100 + i) for i in range(REPETICIONES))
     d = pd.DataFrame(filas)
     return {"repeticiones": REPETICIONES, "desviacion": d["total"].std(), **d.mean()}
 
@@ -102,11 +120,12 @@ def efecto_ciudad(x, y, grupos, ciudades, repeticiones=200):
 
 
 def main():
-    limpio, _ = limpiar(cargar(CRUDO))
+    limpio = anuncios()
+    original = limpio["original"].to_numpy()
     x, y = construir(limpio), np.log(limpio["precio"])
     # El mismo carro publicado en dos ciudades no puede quedar en train y en test a la vez
     grupos = limpio.groupby(["marca", "linea", "anio", "km", "precio"]).ngroup()
-    tr, te = next(GroupShuffleSplit(1, test_size=0.2, random_state=42).split(x, y, grupos))
+    tr, te = dividir(original, grupos, 42)
     xtr, ytr, gtr, precio_te = x.iloc[tr], y.iloc[tr], grupos.iloc[tr], limpio["precio"].iloc[te]
     xte = x.iloc[te]
 
@@ -126,21 +145,21 @@ def main():
     conocida = xte["referencia"].isin(tipica.index).to_numpy()
     sin_version = (pred - aporte_version(t, xte) + xte["referencia"].map(tipica))[conocida]
     resumen = {
-        "anuncios": len(limpio), "train": len(tr), "test": len(te),
+        "anuncios": len(limpio), "originales": int(original.sum()), "train": len(tr), "test": len(te),
         "validacion_cruzada": tabla,
         "test_modelo": metricas(precio_te, pred),
         "test_mediana_base": metricas(
             precio_te, candidatos()["Mediana por referencia y año"].fit(xtr, ytr).predict(xte)),
         "test_sin_version": {**metricas(precio_te[conocida], sin_version), "n": int(conocida.sum())},
         "cobertura_test": float(ok.mean()),
-        "cobertura": cobertura_repetida(x, y, grupos),
+        "cobertura": cobertura_repetida(x, y, grupos, original),
         "por_soporte": {t: {**metricas(precio_te[n_te == t], pred[n_te == t]), "n": int((n_te == t).sum())}
                         for t in TRAMOS},
     }
 
     # Modelo final con todos los anuncios; los márgenes salen de validación cruzada
     oof_final = validar(ridge(), x, y, grupos)
-    ciudades = sorted(limpio["ciudad"].unique())
+    ciudades = sorted(REGION)
     efectos = efecto_ciudad(x, y, grupos, ciudades)
     resumen["efecto_ciudad"] = efectos.to_dict("index")
     datos = exportar(ridge().fit(x, y), x, limpio, margenes(y - oof_final, soporte(x, x), x["edad"]),

@@ -76,11 +76,14 @@ def exportar(modelo, x, limpio, margenes, resumen, edad_viejo):
     for ref, d in x.groupby("referencia"):
         filas = limpio.loc[d.index]
         comun = lambda col: d[col].mode().iloc[0]
+        combustible = d["combustible"].value_counts()
+        if "Gasolina" in combustible:  # con gasolina en la lista ya no hace falta la opción "No sé"
+            combustible = combustible.drop("Sin especificar", errors="ignore")
         lineas.setdefault(d["marca"].iloc[0], {})[filas["linea"].mode().iloc[0]] = {
             "ref": ref, "n": len(d), "anios": [filas["anio"].min(), filas["anio"].max()],
             "version_tipica": float(aporte.loc[d.index].median()),
-            "combustible": comun("combustible"),
-            "combustibles": d["combustible"].value_counts().index.tolist(),
+            "combustible": combustible.index[0],
+            "combustibles": combustible.index.tolist(),
             "transmision": comun("transmision"),
             "hibrido": (d.loc[d["combustible"] == "Híbrido", "tipo_hibrido"].mode().tolist() or [None])[0],
         }

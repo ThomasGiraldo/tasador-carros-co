@@ -9,6 +9,8 @@ COLUMNAS = {
     "Combustible": "combustible", "Tipo de vendedor": "vendedor", "Fuente": "fuente",
     "Fecha de recolección": "fecha", "Notas": "notas", "Lote": "lote",
 }
+# Títulos cortados: juntan carros de precios muy distintos
+LINEAS_AMBIGUAS = {("BMW", "M"), ("BMW", "i"), ("Mercedes-Benz", "AMG"), ("Mitsubishi", "Wagon")}
 CLAVES_DUPLICADO = ["marca", "linea", "anio", "ciudad"]
 
 
@@ -65,6 +67,7 @@ def limpiar(df):
     df["notas"] = df["notas"].str.replace(r"Tienda:[^.;]*[.;]?\s*", "", regex=True).str.strip()
     n = df["notas"].str.lower()
     df["transmision"] = df["transmision"].fillna("Sin especificar")
+    df["combustible"] = df["combustible"].fillna("Sin especificar")
 
     reglas = {
         "Eléctrico": df["combustible"].str.contains("léctric", na=False),
@@ -72,6 +75,8 @@ def limpiar(df):
         "Utilitario": n.str.contains("utilitario|estacas|carga|panel|versión comercial|cuadriciclo"),
         "Taxi o servicio público": taxi,
         "Menos de 1.000 km": df["km"] < 1000,
+        "Línea ambigua": pd.Series(
+            [c in LINEAS_AMBIGUAS for c in zip(df["marca"], df["linea"])], index=df.index),
         "Dato dudoso": n.str.contains("posible error|parecen errados|colección|clásico"),
     }
     df["motivo_exclusion"] = np.select(list(reglas.values()), list(reglas), default="")

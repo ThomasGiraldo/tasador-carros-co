@@ -31,7 +31,8 @@ def construir(df):
     x["marca"] = df["marca"]
     # Sin distinguir mayúsculas: en la hoja hay "CX-30" y "Cx-30"
     x["referencia"] = referencia(df["marca"], df["linea"])
-    x["ciudad"] = df["ciudad"]
+    # Las ciudades fuera de las 10 originales tienen muy pocos anuncios para un efecto propio
+    x["ciudad"] = df["ciudad"].where(df["ciudad"].isin(REGION), "Otra")
     x["region"] = df["ciudad"].map(REGION).fillna("Otra")
     for col in ["transmision", "combustible", "tipo_hibrido", "vendedor"]:
         x[col] = df[col]

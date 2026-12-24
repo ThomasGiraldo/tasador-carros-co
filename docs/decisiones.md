@@ -139,3 +139,24 @@ Los anuncios propios no dicen si el carro está golpeado, así que el modelo no 
 - **Funciona sin el detector:** la persona puede agregar los daños a mano. Cuando el detector esté listo, los que encuentre en las fotos se sumarán a la misma lista y se podrán quitar, porque se equivoca.
 - **El rango se ensancha:** al rango del precio se le suma la incertidumbre del costo del arreglo.
 - **Las fotos no salen del dispositivo:** `app/detector.js` está hecho para correr el modelo en el navegador. La sección de fotos queda oculta hasta que haya un modelo entrenado.
+
+## 2026-12-24 · Más anuncios para las líneas con pocos datos
+
+El error se concentraba en las líneas con menos de 5 anuncios. Se agregaron 1.905 anuncios limpios de CarroYa, WCAR y Automax, buscados sobre todo en esas líneas. Mercado Libre y TuCarro siguen sin recorrerse de forma automática, por sus términos.
+
+Antes de usarlos se midió su efecto en 40 divisiones, siempre con test de la muestra original:
+
+| | Sin los nuevos | Con los nuevos |
+|---|---|---|
+| Error mediano | 6,6 % | 6,4 % |
+| Error medio | 9,4 % | 8,8 % |
+| Error mediano, líneas con menos de 5 anuncios originales | 10,8 % | 8,8 % |
+| Precios dentro del rango | 81,6 % | 83,4 % |
+
+El error mediano bajó en 28 de las 40 divisiones y el medio en 37. La mejora total es pequeña porque las líneas comunes ya estaban bien cubiertas. En la división de test del README pasa de 7,2 % a 6,6 %, más que el promedio, así que parte de esa diferencia es azar.
+
+- **Un mismo nivel de precio:** se probó una variable para la fuente del anuncio y no ayudó, así que no se agregó.
+- **Combustible sin dato (768 anuncios):** queda como "Sin especificar", igual que la caja, en vez de adivinarlo.
+- **Otras ciudades:** entran como "Otra" y la app no las ofrece.
+- **Líneas ambiguas:** se excluyen "BMW M", "BMW i", "Mercedes-Benz AMG" y "Mitsubishi Wagon", que son títulos cortados y juntan carros muy distintos.
+- **Uso no comercial:** los términos de CarroYa solo permiten el uso personal y no comercial. Si la app llegara a venderse o a tener publicidad, hay que quitar esos anuncios y volver a entrenar.

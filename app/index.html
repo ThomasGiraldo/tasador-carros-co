@@ -78,7 +78,7 @@ footer p.note{margin-top:22px;max-width:none}
 <main class="band">
   <section>
     <h1>¿Cuánto vale mi carro?</h1>
-    <p class="soft">Precio de venta estimado en Colombia, a partir de anuncios reales de noviembre de 2026.</p>
+    <p class="soft">Precio de venta estimado en Colombia, a partir de anuncios reales de noviembre y diciembre de 2026.</p>
     <form id="ficha">
       <label>Marca <select id="marca"></select></label>
       <label>Línea <select id="linea"></select></label>
@@ -127,7 +127,7 @@ footer p.note{margin-top:22px;max-width:none}
 <footer class="band">
   <h2>Qué tanto le puedes creer</h2>
   <div>
-    <p><strong id="f-n"></strong> anuncios de 10 ciudades enseñaron al modelo cuánto pesa cada dato.</p>
+    <p><strong id="f-n"></strong> anuncios reales enseñaron al modelo cuánto pesa cada dato.</p>
     <p><strong id="f-error"></strong> es el error típico en anuncios que el modelo no había visto.</p>
     <p><strong id="f-cob"></strong> de cada 100 precios reales cayeron dentro del rango, en promedio de 40 pruebas.</p>
   </div>
@@ -148,7 +148,7 @@ footer p.note{margin-top:22px;max-width:none}
   const leerKm = () => Number($("km").value.replace(/\D/g, ""));
 
   function opciones(id, valores, elegido) {
-    $(id).replaceChildren(...valores.map((v) => new Option(v, v, false, String(v) === String(elegido))));
+    $(id).replaceChildren(...valores.map((v) => new Option(v === "Sin especificar" ? "No sé" : v, v, false, String(v) === String(elegido))));
   }
   const datosLinea = () => MODELO.lineas[$("marca").value][$("linea").value];
 
@@ -305,7 +305,7 @@ footer p.note{margin-top:22px;max-width:none}
   }
 
   opciones("marca", Object.keys(MODELO.lineas).sort(orden), "Mazda");
-  opciones("ciudad", Object.keys(MODELO.cat.ciudad).sort(orden), "Manizales");
+  opciones("ciudad", Object.keys(MODELO.regiones).sort(orden), "Manizales");
   alCambiarMarca("CX-30");
   $("f-n").textContent = num.format(MODELO.anuncios);
   $("f-error").textContent = Math.round(MODELO.test.error_mediano * 100) + " %";
