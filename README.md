@@ -2,7 +2,7 @@
 
 **[Probar la app](https://thomasgiraldo.github.io/tasador-carros-co/app/)**: calcula el precio de tu carro y dice si un anuncio está caro o barato.
 
-[![Captura de la app: precio estimado de un Mazda CX-30, su rango y el veredicto de un anuncio caro](reports/figures/app.png)](https://thomasgiraldo.github.io/tasador-carros-co/app/)
+[![Captura de la app: precio estimado de un Mazda CX-30, su rango, el veredicto de un anuncio caro y el descuento por daños](reports/figures/app.png)](https://thomasgiraldo.github.io/tasador-carros-co/app/)
 
 ¿Cuánto vale mi carro, aquí y en este estado? Este proyecto estima el valor comercial de un carro usado en Colombia y explica de dónde sale cada peso. Usa 2.541 anuncios recolectados a mano en 10 ciudades, no un dataset de Kaggle.
 
@@ -10,23 +10,23 @@
 - **La explicación es el modelo mismo:** cada dato suma o resta un porcentaje, sin aproximaciones por encima.
 - **Corre en el navegador**, sin servidor, y una prueba verifica que JavaScript y Python den el mismo precio.
 
-El precio ya funciona. El descuento por daños a partir de fotos está en construcción.
+La app también descuenta los daños que marque la persona, con costos de reparación publicados en Colombia. Detectarlos en las fotos está en construcción.
 
 ## Cómo funciona
 
 El valor no sale de una caja negra, sino de tres piezas que se pueden explicar:
 
 ```
-Valor estimado = Valor base × Ajuste por kilometraje y región × Ajuste por daños visibles
+Valor estimado = Valor base × Ajuste por kilometraje y región - Costo de arreglar los daños visibles
 ```
 
 | Pieza | Qué responde | Datos | Técnica |
 |---|---|---|---|
 | **Valor base** | ¿Cuánto vale esta línea y año en el mercado colombiano? | Anuncios propios. La Guía de Valores de Fasecolda se sumará si autorizan su uso | Regresión Ridge sobre log(precio) |
 | **Ajuste por km y región** | ¿Cuánto cambia el precio por el kilometraje o la ciudad? | Anuncios propios | El mismo modelo |
-| **Ajuste por daños** | ¿Qué daños visibles tiene el carro? | Dataset público de daños con licencia CC BY 4.0 | Segmentación con YOLO11 y transfer learning |
+| **Ajuste por daños** | ¿Qué daños visibles tiene el carro y cuánto cuesta arreglarlos? | Dataset público de daños (CC BY 4.0) y costos de reparación publicados | Segmentación con YOLO11 y tabla de costos |
 
-La app recibe los datos del carro y devuelve un **rango de precio** con el desglose de cada ajuste. La versión final también recibirá fotos.
+La app recibe los datos del carro y devuelve un **rango de precio** con el desglose de cada ajuste. Los daños se agregan a mano; la versión final también los buscará en las fotos.
 
 ## Estado
 
@@ -36,7 +36,7 @@ La app recibe los datos del carro y devuelve un **rango de precio** con el desgl
 | 1. Valor base con Fasecolda | Esperando respuesta; mientras tanto sale de los anuncios propios |
 | 2. Modelo de precio con km y región | Hecha: 2.441 anuncios limpios, error mediano de 7,2 % en test |
 | 3. Detector de daños | En curso: cuatro experimentos hechos, el quinto agrega fotos de carros sanos |
-| 4. App | [Publicada](https://thomasgiraldo.github.io/tasador-carros-co/app/), sin el ajuste por daños |
+| 4. App | [Publicada](https://thomasgiraldo.github.io/tasador-carros-co/app/), con descuento por los daños que marca la persona. Falta conectar el detector |
 
 ## Resultados del modelo de precio
 
@@ -100,6 +100,12 @@ Se probó con 61.166 anuncios con foto del Reino Unido, porque los propios no ti
 
 El experimento completo está en [`vision/precio_por_foto`](vision/precio_por_foto/README.md).
 
+## Cuánto descuenta cada daño
+
+El descuento es lo que cuesta arreglar el daño, según 14 fuentes públicas (talleres, repuestos y revistas del sector). Depende del tipo de daño, de su gravedad y de si el carro es económico o de gama alta, y llega como máximo al 30 % del valor.
+
+No se midió con ventas de carros golpeados, porque los anuncios no traen esa información: es una estimación. La tabla, las fuentes y los supuestos están en [`docs/descuento_danos.md`](docs/descuento_danos.md).
+
 ## Resultados del detector de daños
 
 Evaluación en el conjunto de **test** (496 fotos que el modelo nunca vio). mAP50 mide qué tan bien encuentra y ubica cada daño (1 es perfecto).
@@ -128,7 +134,7 @@ La matriz de confusión del modelo base muestra dos problemas distintos: las abo
 data/raw/          datos originales (no se suben al repo)
 data/processed/    datos limpios (no se suben al repo)
 notebooks/         una carpeta por fase: fase1_valor_base, fase2_km_region, fase3_detector_danos
-src/               código reutilizable (limpieza, modelos, entrenamiento)
+src/               código reutilizable (limpieza, modelos, entrenamiento, costos de reparación)
 tests/             pruebas de la limpieza y de la app
 vision/            experimento de precio por foto
 app/               aplicación web
@@ -139,7 +145,7 @@ docs/              decisiones del proyecto y su porqué
 ## Limitaciones conocidas
 
 - Las fotos solo muestran daños **visibles** de carrocería, vidrios, farolas y llantas. El estado mecánico no se puede inferir de una foto.
-- El modelo aprende precios **publicados**, no de cierre. Todavía no descuenta los daños.
+- El modelo aprende precios **publicados**, no de cierre. El descuento por daños es el costo de repararlos, no lo que baja el precio en ventas reales.
 - El dataset de anuncios es una muestra recolectada a mano, no el mercado completo.
 
 ## Fuentes de datos y licencias

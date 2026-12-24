@@ -131,3 +131,11 @@ Los anuncios propios no tienen fotos, así que se usó DVM-CAR (Reino Unido, 61.
 Con pocas fotos la red no sirve; con muchas supera a conocer el precio mediano del modelo (20,4 %). Pero si la ficha ya trae el modelo, la foto solo reduce el error medio un 5,4 % (IC 95 %: 3,4 a 7,4).
 
 **Decisión:** el precio de la app sale de los datos del carro. La foto no se usa para fijar el precio: puede servir para reconocer el modelo y para detectar daños. Detalle en `vision/precio_por_foto/README.md`.
+
+## 2026-12-24 · Daños: se descuenta el costo de reparación
+
+Los anuncios propios no dicen si el carro está golpeado, así que el modelo no puede aprender cuánto baja el precio por un daño. En su lugar se resta lo que cuesta arreglarlo, con precios publicados. La tabla, las fuentes y los supuestos sin fuente (como el tope del 30 %) están en `descuento_danos.md`.
+
+- **Funciona sin el detector:** la persona puede agregar los daños a mano. Cuando el detector esté listo, los que encuentre en las fotos se sumarán a la misma lista y se podrán quitar, porque se equivoca.
+- **El rango se ensancha:** al rango del precio se le suma la incertidumbre del costo del arreglo.
+- **Las fotos no salen del dispositivo:** `app/detector.js` está hecho para correr el modelo en el navegador. La sección de fotos queda oculta hasta que haya un modelo entrenado.

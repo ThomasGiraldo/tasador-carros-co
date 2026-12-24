@@ -77,3 +77,14 @@ def test_leer_precio(texto, pesos):
 def test_rango_separa_carros_viejos(anuncios):
     m = _js(f"require({json.dumps(str(RAIZ / 'app' / 'modelo.js'))}).margenes")
     assert m["muchos_viejo"] > m["muchos"]
+
+
+def test_descuento_por_danos():
+    """Las pruebas del descuento están en JavaScript, como el cálculo."""
+    r = subprocess.run(["node", "--test", str(RAIZ / "tests" / "danos.test.js")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
+
+
+def test_tabla_de_descuentos_al_dia():
+    from src.descuentos import TABLA
+    assert _js(f"require({json.dumps(str(RAIZ / 'app' / 'descuentos.js'))})") == json.loads(json.dumps(TABLA))

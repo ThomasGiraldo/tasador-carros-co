@@ -1,0 +1,172 @@
+[
+  {
+    "valor": 45000000,
+    "fotos": [
+      [
+        {
+          "clase": "deformation",
+          "area": 0.1,
+          "caja": [
+            0,
+            0,
+            100,
+            100
+          ]
+        },
+        {
+          "clase": "scratch",
+          "area": 0.03,
+          "caja": [
+            50,
+            50,
+            150,
+            90
+          ]
+        },
+        {
+          "clase": "lamp-broken",
+          "area": 0.04
+        }
+      ],
+      [
+        {
+          "clase": "lamp-broken",
+          "area": 0.06
+        }
+      ]
+    ],
+    "salida": {
+      "gama": "economica",
+      "danos": [
+        {
+          "clase": "lamp-broken",
+          "nombre": "Farola rota",
+          "gravedad": null,
+          "arreglo": "Cambiar una farola",
+          "bajo": 570000,
+          "medio": 1075000,
+          "alto": 1910000,
+          "foto": 0
+        },
+        {
+          "clase": "deformation",
+          "nombre": "Abolladura",
+          "gravedad": "moderada",
+          "arreglo": "Latonería y pintura de la pieza",
+          "bajo": 420000,
+          "medio": 830000,
+          "alto": 1370000,
+          "foto": 0
+        }
+      ],
+      "bajo": 990000,
+      "medio": 1905000,
+      "alto": 3280000,
+      "porcentaje": 0.042333333333333334,
+      "llegoAlTope": false
+    }
+  },
+  {
+    "valor": 90000000,
+    "fotos": [
+      [
+        {
+          "clase": "scratch",
+          "area": 0.03
+        }
+      ]
+    ],
+    "salida": {
+      "gama": "media",
+      "danos": [
+        {
+          "clase": "scratch",
+          "nombre": "Rayón",
+          "gravedad": "moderada",
+          "arreglo": "Retocar la pintura de la zona",
+          "bajo": 250000,
+          "medio": 400000,
+          "alto": 500000,
+          "foto": 0
+        }
+      ],
+      "bajo": 250000,
+      "medio": 400000,
+      "alto": 500000,
+      "porcentaje": 0.0044444444444444444,
+      "llegoAlTope": false
+    }
+  },
+  {
+    "valor": 12000000,
+    "fotos": [
+      [
+        {
+          "clase": "deformation",
+          "area": 0.4
+        },
+        {
+          "clase": "deformation",
+          "area": 0.4
+        },
+        {
+          "clase": "deformation",
+          "area": 0.4
+        }
+      ]
+    ],
+    "salida": {
+      "gama": "economica",
+      "danos": [
+        {
+          "clase": "deformation",
+          "nombre": "Abolladura",
+          "gravedad": "severa",
+          "arreglo": "Latonería mayor o cambiar la pieza",
+          "bajo": 1200000,
+          "medio": 2200000,
+          "alto": 4500000,
+          "foto": 0
+        },
+        {
+          "clase": "deformation",
+          "nombre": "Abolladura",
+          "gravedad": "severa",
+          "arreglo": "Latonería mayor o cambiar la pieza",
+          "bajo": 1200000,
+          "medio": 2200000,
+          "alto": 4500000,
+          "foto": 0
+        },
+        {
+          "clase": "deformation",
+          "nombre": "Abolladura",
+          "gravedad": "severa",
+          "arreglo": "Latonería mayor o cambiar la pieza",
+          "bajo": 1200000,
+          "medio": 2200000,
+          "alto": 4500000,
+          "foto": 0
+        }
+      ],
+      "bajo": 3600000,
+      "medio": 3600000,
+      "alto": 3600000,
+      "porcentaje": 0.3,
+      "llegoAlTope": true
+    }
+  },
+  {
+    "valor": 40000000,
+    "fotos": [],
+    "salida": {
+      "gama": "economica",
+      "danos": [],
+      "bajo": 0,
+      "medio": 0,
+      "alto": 0,
+      "porcentaje": 0,
+      "llegoAlTope": false
+    }
+  }
+]

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tasador de carros usados</title>
-<meta name="claude:search" content="Calculadora del precio de un carro usado en Colombia. Se eligen marca, línea, año, kilometraje y ciudad, y una placa amarilla muestra el precio estimado, su rango y cuánto suma o resta cada dato. Si se escribe el precio pedido, dice si está caro, normal o barato. También sirve como avalúo o tasador de vehículos.">
+<meta name="claude:search" content="Calculadora del precio de un carro usado en Colombia. Se eligen marca, línea, año, kilometraje y ciudad, y una placa amarilla muestra el precio estimado, su rango y cuánto suma o resta cada dato, incluidos los daños. Si se escribe el precio pedido, dice si está caro, normal o barato. También sirve como avalúo o tasador de vehículos.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
 <style>
@@ -22,6 +22,23 @@ label{display:grid;gap:4px;font-weight:600;font-size:15px}
 .wide{grid-column:1/-1}
 select,input:not([type=checkbox]){font:inherit;font-size:16px;font-weight:400;width:100%;height:46px;padding:4px 12px 0;border:1.5px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
 :focus-visible{outline:3px solid var(--plate);outline-offset:1px;border-color:var(--ink)}
+fieldset{border:0;border-top:1.5px solid var(--line);margin:6px 0 0;padding:14px 0 0}
+legend{font-weight:800;font-size:19px;padding:0 10px 0 0}
+.agregar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+.agregar label{grid-column:1/-1}
+button,.boton{font:inherit;font-weight:800;font-size:16px;height:46px;padding:4px 18px 0;border:0;border-radius:8px;background:var(--ink);color:var(--bg);cursor:pointer}
+.boton{display:grid;place-items:center}
+#fotos{position:absolute;width:1px;height:1px;opacity:0}
+#fotos:focus-visible+.nota,.boton:has(+#fotos:focus-visible){outline:3px solid var(--plate);outline-offset:1px}
+.nota{font-size:14px;color:var(--soft);margin:8px 0 14px}
+#galeria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+#galeria:empty{display:none}
+#galeria canvas{width:100%;height:auto;border-radius:6px;display:block}
+#galeria figure{margin:0}#galeria figcaption{font-size:14px;color:var(--soft)}
+#lista-danos{list-style:none;margin:10px 0 0;padding:0}
+#lista-danos li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);min-height:48px}
+#lista-danos small{color:var(--soft);font-size:14px}
+#lista-danos button{background:none;color:var(--ink);text-decoration:underline;font-weight:600;padding:4px 4px 0;height:44px}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--ink);margin:0}
 .road{background:var(--road);border-radius:14px;padding:clamp(20px,4vw,40px) clamp(14px,3vw,36px) 26px;color:#f7f5ee}
@@ -74,6 +91,20 @@ footer p.note{margin-top:22px;max-width:none}
       <label class="wide" id="tipo-caja">Tipo de híbrido <select id="hibrido"><option value="HEV">Híbrido convencional</option><option value="MHEV">Híbrido ligero</option><option value="PHEV">Híbrido enchufable</option><option value="Serie">En serie (e-Power)</option></select></label>
       <label class="wide">Versión (opcional) <input id="version" autocomplete="off" placeholder="Por ejemplo: 2.0 Touring 4x4"></label>
       <label class="wide check"><input type="checkbox" id="blindado"> Es blindado</label>
+      <fieldset class="wide" id="danos">
+        <legend>¿Tiene daños? (opcional)</legend>
+        <div id="zona-fotos" hidden>
+          <label class="boton" for="fotos">Subir fotos del carro</label>
+          <input type="file" id="fotos" accept="image/*" multiple>
+          <p class="nota" id="estado-fotos" role="status">Las fotos se analizan en tu dispositivo y no se envían a ningún lado.</p>
+          <div id="galeria"></div>
+        </div>
+        <div class="agregar">
+          <label for="dano">Agregar un daño</label>
+          <select id="dano"></select><button type="button" id="agregar">Agregar</button>
+        </div>
+        <ul id="lista-danos"></ul>
+      </fieldset>
     </form>
   </section>
   <section aria-live="polite">
@@ -100,10 +131,13 @@ footer p.note{margin-top:22px;max-width:none}
     <p><strong id="f-error"></strong> es el error típico en anuncios que el modelo no había visto.</p>
     <p><strong id="f-cob"></strong> de cada 100 precios reales cayeron dentro del rango, en promedio de 40 pruebas.</p>
   </div>
-  <p class="note">Son precios publicados, no de cierre: la venta suele acordarse por menos. El modelo no ve el estado mecánico, los choques ni los daños de latonería, así que un carro con daños vale menos de lo que dice aquí.</p>
+  <p class="note">Son precios publicados, no de cierre: la venta suele acordarse por menos. El modelo no ve el estado mecánico ni los choques reparados. Los daños que marques se descuentan con costos de reparación publicados en Colombia: es una estimación, no lo que baja el precio en ventas reales.</p>
 </footer>
 <script src="modelo.js"></script>
 <script src="tasador.js"></script>
+<script src="descuentos.js"></script>
+<script src="danos.js"></script>
+<script src="detector.js"></script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
@@ -143,6 +177,68 @@ footer p.note{margin-top:22px;max-width:none}
     return li;
   }
 
+  // Daños: los que ve el detector en las fotos y los que agrega la persona
+  const fotos = [], aMano = [];
+  const nombreDano = (clase, gravedad) => {
+    const g = clase === "scratch" ? gravedad?.replace(/a$/, "o") : gravedad;
+    return DESCUENTOS.clases[clase].nombre + (g ? ` ${g}` : "");
+  };
+  function resumenDanos(danos) {
+    const cuenta = new Map();
+    for (const x of danos) { const n = nombreDano(x.clase, x.gravedad); cuenta.set(n, (cuenta.get(n) || 0) + 1); }
+    const t = [...cuenta].map(([n, k]) => (k > 1 ? `${n} (${k})` : n)).join(", ").toLowerCase();
+    return t[0].toUpperCase() + t.slice(1);
+  }
+  function filaDano(texto, origen, quitar) {
+    const li = document.createElement("li"), t = document.createElement("span"), s = document.createElement("small"), b = document.createElement("button");
+    t.textContent = texto + " "; s.textContent = origen; t.append(s);
+    b.type = "button"; b.textContent = "Quitar"; b.setAttribute("aria-label", `Quitar ${texto.toLowerCase()}`);
+    b.addEventListener("click", () => { quitar(); listarDanos(); mostrar(); });
+    li.append(t, b);
+    return li;
+  }
+  function listarDanos() {
+    $("lista-danos").replaceChildren(
+      ...fotos.flatMap((f, i) => f.detecciones.filter((x) => !x.quitado).map((x) =>
+        filaDano(DESCUENTOS.clases[x.clase].nombre, `en la foto ${i + 1}`, () => { x.quitado = true; dibujar(f); }))),
+      ...aMano.map((x, i) => filaDano(nombreDano(x.clase, x.gravedad), "agregado por ti", () => aMano.splice(i, 1))));
+  }
+  function dibujar(f) {
+    const { lienzo: o, vista: v } = f, x = v.getContext("2d");
+    v.width = Math.min(720, o.width); v.height = Math.round((v.width * o.height) / o.width);
+    x.drawImage(o, 0, 0, v.width, v.height);
+    x.lineWidth = Math.max(3, v.width / 160); x.font = `800 ${Math.round(v.width / 20)}px Overpass, sans-serif`; x.textBaseline = "top";
+    for (const d of f.detecciones.filter((q) => !q.quitado)) {
+      x.fillStyle = "rgba(255,205,0,.45)";
+      for (const [cx, cy] of d.celdas) x.fillRect(cx * v.width, cy * v.height, d.celda[0] * v.width + 1, d.celda[1] * v.height + 1);
+      const [ax, ay, bx, by] = d.caja, nombre = DESCUENTOS.clases[d.clase].nombre;
+      x.strokeStyle = "#ffcd00"; x.strokeRect(ax * v.width, ay * v.height, (bx - ax) * v.width, (by - ay) * v.height);
+      const ancho = x.measureText(nombre).width + 12, alto = v.width / 14;
+      const tx = Math.min(ax * v.width, v.width - ancho), ty = Math.max(0, ay * v.height - alto);
+      x.fillStyle = "#ffcd00"; x.fillRect(tx, ty, ancho, alto);
+      x.fillStyle = "#111"; x.fillText(nombre, tx + 6, ty + alto * 0.18);
+    }
+  }
+  async function analizar(archivos) {
+    const estado = $("estado-fotos");
+    let fallaron = 0;
+    for (const [i, a] of archivos.entries()) {
+      estado.textContent = `Analizando la foto ${i + 1} de ${archivos.length}. La primera tarda más, porque se descarga el detector.`;
+      try {
+        const lienzo = await leerFoto(a), vista = document.createElement("canvas"), figura = document.createElement("figure"), pie = document.createElement("figcaption");
+        const detecciones = (await detectar(lienzo, DETECTOR)).map(({ cuadro, ...x }) => ({ ...x, clase: DETECTOR.clases[x.clase], caja: cuadro }));
+        const f = { lienzo, vista, detecciones };
+        fotos.push(f); dibujar(f);
+        const n = detecciones.length;
+        pie.textContent = `Foto ${fotos.length}: ${n === 0 ? "no encontré daños" : n === 1 ? "1 posible daño" : `${n} posibles daños`}`;
+        figura.append(vista, pie); $("galeria").append(figura);
+      } catch (e) { console.error(e); fallaron++; }
+      listarDanos(); mostrar();
+    }
+    estado.textContent = (fallaron ? `No pude analizar ${fallaron === 1 ? "1 foto" : `${fallaron} fotos`}. Revisa tu conexión o prueba con otra en JPG. ` : "")
+      + "El detector se equivoca: quita lo que no sea un daño y agrega lo que falte.";
+  }
+
   function mostrar() {
     const d = datosLinea(), km = leerKm(), hibrido = $("combustible").value === "Híbrido";
     $("tipo-caja").hidden = !hibrido;
@@ -152,7 +248,9 @@ footer p.note{margin-top:22px;max-width:none}
       ciudad: $("ciudad").value, combustible: $("combustible").value, transmision: $("caja").value,
       tipoHibrido: hibrido ? $("hibrido").value : null, version: $("version").value, blindado: $("blindado").checked,
     };
-    const r = tasar(MODELO, c);
+    const sano = tasar(MODELO, c);
+    const dano = descontarTodo(DESCUENTOS, sano.valor, fotos.map((f) => f.detecciones.filter((x) => !x.quitado)), aMano);
+    const r = dano.danos.length ? { ...sano, ...aplicarDescuento(sano, dano) } : sano;
     $("valor").textContent = millones(r.valor);
     $("lugar").textContent = c.ciudad;
     $("bajo").textContent = millones(r.bajo);
@@ -185,6 +283,7 @@ footer p.note{margin-top:22px;max-width:none}
     if (km < 1000) avisos.push("Escribe un kilometraje de 1.000 km o más. Con menos, se calcula como 1.000.");
     if (km > 300000) avisos.push("Casi no hay anuncios con más de 300.000 km, así que el precio es poco confiable.");
     if (c.version.trim() && !r.versionReconocida) avisos.push("No reconozco esa versión, así que uso la más típica.");
+    if (dano.llegoAlTope) avisos.push("Con tantos daños el descuento llega al máximo que calculo (30 %). Aquí hace falta un perito, no una estimación.");
     $("aviso").textContent = avisos.join(" ");
 
     const textos = {
@@ -199,7 +298,10 @@ footer p.note{margin-top:22px;max-width:none}
     });
     $("pasos").replaceChildren(
       paso(`${c.marca} ${c.linea} ${c.anio}`, pesos(r.base), "Precio con kilometraje normal, en una ciudad promedio"),
-      ...pasos, paso("Precio estimado", pesos(r.valor)));
+      ...pasos,
+      ...(dano.danos.length ? [paso("Daños visibles", `-${pesos(dano.medio)}`,
+        `${resumenDanos(dano.danos)}. Es lo que cuesta arreglarlos, entre ${pesos(dano.bajo)} y ${pesos(dano.alto)}`, "down")] : []),
+      paso("Precio estimado", pesos(r.valor)));
   }
 
   opciones("marca", Object.keys(MODELO.lineas).sort(orden), "Mazda");
@@ -210,6 +312,22 @@ footer p.note{margin-top:22px;max-width:none}
   $("f-cob").textContent = Math.round(MODELO.test.cobertura * 100);
 
   // En "input" y no en "change": así las listas ya están al día cuando el formulario recalcula
+  $("dano").replaceChildren(...Object.entries(DESCUENTOS.clases).flatMap(([clase, c]) =>
+    (c.gravedad ? Object.keys(c.gravedad) : [""]).map((g) => new Option(nombreDano(clase, g), `${clase}|${g}`))));
+  $("agregar").addEventListener("click", () => {
+    const [clase, gravedad] = $("dano").value.split("|");
+    aMano.push({ clase, gravedad }); listarDanos(); mostrar();
+  });
+  if (typeof DETECTOR !== "undefined") {
+    $("zona-fotos").hidden = false;
+    $("fotos").addEventListener("change", async (e) => {
+      const archivos = [...e.target.files];
+      e.target.value = ""; e.target.disabled = true;
+      await analizar(archivos);
+      e.target.disabled = false;
+    });
+  }
+
   $("marca").addEventListener("input", () => { $("version").value = ""; alCambiarMarca(); });
   $("linea").addEventListener("input", () => { $("version").value = ""; alCambiarLinea(); });
   $("km").addEventListener("change", () => { const k = leerKm(); $("km").value = k ? num.format(k) : ""; });
@@ -222,14 +340,15 @@ footer p.note{margin-top:22px;max-width:none}
   // Conserva lo escrito si la página se actualiza mientras está abierta
   const campos = ["marca", "linea", "anio", "km", "ciudad", "combustible", "caja", "hibrido", "version", "blindado", "pedido"];
   const leer = (id) => ($(id).type === "checkbox" ? $(id).checked : $(id).value);
-  window.claude?.hot?.snapshot(() => Object.fromEntries(campos.map((id) => [id, leer(id)])));
+  window.claude?.hot?.snapshot(() => ({ ...Object.fromEntries(campos.map((id) => [id, leer(id)])), aMano }));
   const restaurar = (d) => {
     if (!d || !(d.marca in MODELO.lineas)) return;
     $("marca").value = d.marca; alCambiarMarca(d.linea);
     if (d.linea in MODELO.lineas[d.marca]) for (const id of campos.slice(2)) {
       if ($(id).type === "checkbox") { $(id).checked = d[id]; continue; }
-      const antes = $(id).value; $(id).value = d[id]; if ($(id).tagName === "SELECT" && $(id).selectedIndex < 0) $(id).value = antes;
+      const antes = $(id).value; if (d[id] === undefined) continue; $(id).value = d[id]; if ($(id).tagName === "SELECT" && $(id).selectedIndex < 0) $(id).value = antes;
     }
+    aMano.push(...(d.aMano || []).filter((x) => x.clase in DESCUENTOS.clases)); listarDanos();
     mostrar();
   };
   if (window.claude?.hot?.ready) window.claude.hot.ready(restaurar); else restaurar(window.claude?.hot?.data);
