@@ -36,7 +36,9 @@ button,.boton{font:inherit;font-weight:800;font-size:16px;height:46px;padding:4p
 #galeria canvas{width:100%;height:auto;border-radius:6px;display:block}
 #galeria figure{margin:0}#galeria figcaption{font-size:14px;color:var(--soft)}
 #lista-danos{list-style:none;margin:10px 0 0;padding:0}
-#lista-danos li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);min-height:48px}
+#lista-danos li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border-top:1px solid var(--line);min-height:48px}
+#lista-danos button{grid-column:3}
+#lista-danos select{height:38px;width:auto;font-size:15px}
 #lista-danos small{color:var(--soft);font-size:14px}
 #lista-danos button{background:none;color:var(--ink);text-decoration:underline;font-weight:600;padding:4px 4px 0;height:44px}
 .check[hidden]{display:none!important}
@@ -94,7 +96,7 @@ footer p.note{margin-top:22px;max-width:none}
       <label class="wide check"><input type="checkbox" id="blindado"> Es blindado</label>
       <fieldset class="wide" id="danos">
         <legend>¿Tiene daños? (opcional)</legend>
-        <div id="zona-fotos" hidden>
+        <div>
           <label class="boton" for="fotos">Subir fotos del carro</label>
           <input type="file" id="fotos" accept="image/*" multiple>
           <p class="nota" id="estado-fotos" role="status">Las fotos se analizan en tu dispositivo y no se envían a ningún lado.</p>
@@ -106,7 +108,7 @@ footer p.note{margin-top:22px;max-width:none}
         </div>
         <p class="nota">Si un golpe o un rayón pasa por varias piezas, agrégalo una vez por cada una.</p>
         <ul id="lista-danos"></ul>
-        <label class="check" id="sin-danos"><input type="checkbox" id="revisado"> Ya lo revisé y no tiene daños visibles</label>
+        <label class="check" id="sin-danos"><input type="checkbox" id="revisado"> <span id="texto-revisado">Ya lo revisé y no tiene daños visibles</span></label>
       </fieldset>
     </form>
   </section>
@@ -192,30 +194,46 @@ footer p.note{margin-top:22px;max-width:none}
     const t = [...cuenta].map(([n, k]) => (k > 1 ? `${n} (${k})` : n)).join(", ").toLowerCase();
     return t[0].toUpperCase() + t.slice(1);
   }
-  function filaDano(texto, origen, quitar) {
+  // dano es la detección si la gravedad se puede corregir, o null
+  function filaDano(texto, origen, quitar, dano) {
     const li = document.createElement("li"), t = document.createElement("span"), s = document.createElement("small"), b = document.createElement("button");
     t.textContent = texto + " "; s.textContent = origen; t.append(s);
     b.type = "button"; b.textContent = "Quitar"; b.setAttribute("aria-label", `Quitar ${texto.toLowerCase()}`);
     b.addEventListener("click", () => { quitar(); listarDanos(); mostrar(); });
-    li.append(t, b);
+    li.append(t);
+    if (dano) {
+      const g = document.createElement("select");
+      g.setAttribute("aria-label", `Gravedad: ${texto.toLowerCase()} ${origen}`);
+      const actual = gravedadDe(DESCUENTOS, dano);
+      g.replaceChildren(...Object.keys(DESCUENTOS.clases[dano.clase].gravedad).map((v) =>
+        new Option(dano.clase === "scratch" ? v.replace(/a$/, "o") : v, v, false, v === actual)));
+      g.addEventListener("change", () => { dano.gravedad = g.value; mostrar(); });
+      li.append(g);
+    }
+    li.append(b);
     return li;
   }
+  const hayEnFotos = () => fotos.some((f) => f.detecciones.some((x) => !x.quitado));
   function listarDanos() {
-    $("sin-danos").hidden = aMano.length > 0 || fotos.some((f) => f.detecciones.some((x) => !x.quitado));
+    const enFotos = hayEnFotos();
+    $("sin-danos").hidden = aMano.length > 0 && !enFotos;
+    $("texto-revisado").textContent = enFotos ? "Ya revisé los daños y su gravedad" : "Ya lo revisé y no tiene daños visibles";
     $("lista-danos").replaceChildren(
-      ...fotos.flatMap((f, i) => f.detecciones.filter((x) => !x.quitado).map((x) =>
-        filaDano(DESCUENTOS.clases[x.clase].nombre, `en la foto ${i + 1}`, () => { x.quitado = true; dibujar(f); }))),
-      ...aMano.map((x, i) => filaDano(nombreDano(x.clase, x.gravedad), "agregado por ti", () => aMano.splice(i, 1))));
+      ...fotos.flatMap((f, i) => f.detecciones.map((x, j) => x.quitado ? null :
+        filaDano(DESCUENTOS.clases[x.clase].nombre, `foto ${i + 1}, n.º ${j + 1}`, () => { x.quitado = true; dibujar(f); },
+          DESCUENTOS.clases[x.clase].gravedad ? x : null)).filter(Boolean)),
+      ...aMano.map((x, i) => filaDano(nombreDano(x.clase, x.gravedad), "agregado por ti", () => aMano.splice(i, 1), null)));
   }
   function dibujar(f) {
     const { lienzo: o, vista: v } = f, x = v.getContext("2d");
     v.width = Math.min(720, o.width); v.height = Math.round((v.width * o.height) / o.width);
     x.drawImage(o, 0, 0, v.width, v.height);
     x.lineWidth = Math.max(3, v.width / 160); x.font = `800 ${Math.round(v.width / 20)}px Overpass, sans-serif`; x.textBaseline = "top";
-    for (const d of f.detecciones.filter((q) => !q.quitado)) {
+    for (const [i, d] of f.detecciones.entries()) {
+      if (d.quitado) continue;
       x.fillStyle = "rgba(255,205,0,.45)";
       for (const [cx, cy] of d.celdas) x.fillRect(cx * v.width, cy * v.height, d.celda[0] * v.width + 1, d.celda[1] * v.height + 1);
-      const [ax, ay, bx, by] = d.caja, nombre = DESCUENTOS.clases[d.clase].nombre;
+      const [ax, ay, bx, by] = d.caja, nombre = String(i + 1); // el mismo número de la lista
       x.strokeStyle = "#ffcd00"; x.strokeRect(ax * v.width, ay * v.height, (bx - ax) * v.width, (by - ay) * v.height);
       const ancho = x.measureText(nombre).width + 12, alto = v.width / 14;
       const tx = Math.min(ax * v.width, v.width - ancho), ty = Math.max(0, ay * v.height - alto);
@@ -225,6 +243,7 @@ footer p.note{margin-top:22px;max-width:none}
   }
   async function analizar(archivos) {
     const estado = $("estado-fotos");
+    $("revisado").checked = false;
     let fallaron = 0;
     for (const [i, a] of archivos.entries()) {
       estado.textContent = `Analizando la foto ${i + 1} de ${archivos.length}. La primera tarda más, porque se descarga el detector.`;
@@ -234,13 +253,13 @@ footer p.note{margin-top:22px;max-width:none}
         const f = { lienzo, vista, detecciones };
         fotos.push(f); dibujar(f);
         const n = detecciones.length;
-        pie.textContent = `Foto ${fotos.length}: ${n === 0 ? "no encontré daños" : n === 1 ? "1 posible daño" : `${n} posibles daños`}`;
+        pie.textContent = `Foto ${fotos.length}: ${n === 0 ? "no vi daños, revísala tú" : n === 1 ? "1 posible daño" : `${n} posibles daños`}`;
         figura.append(vista, pie); $("galeria").append(figura);
       } catch (e) { console.error(e); fallaron++; }
       listarDanos(); mostrar();
     }
     estado.textContent = (fallaron ? `No pude analizar ${fallaron === 1 ? "1 foto" : `${fallaron} fotos`}. Revisa tu conexión o prueba con otra en JPG. ` : "")
-      + "El detector se equivoca: quita lo que no sea un daño y agrega lo que falte.";
+      + "Se le escapa cerca de 1 de cada 3 daños grandes y la mayoría de los pequeños. Revisa tú también: corrige la gravedad, quita lo que no sea un daño y agrega lo que falte.";
   }
 
   function mostrar() {
@@ -266,13 +285,15 @@ footer p.note{margin-top:22px;max-width:none}
     const pedido = leerPrecio($("pedido").value), hay = pedido >= 1e6;
     $("veredicto").hidden = $("marca-pedido").hidden = !hay;
     if (hay) {
-      const v = juzgar(sano, r, pedido, { conDanos: dano.danos.length > 0, revisado: $("revisado").checked }), pct = Math.abs(Math.round(v.porcentaje * 100));
+      const v = juzgar(sano, r, pedido, { conDanos: dano.danos.length > 0,
+        revisado: $("revisado").checked || (aMano.length > 0 && !hayEnFotos()) }), pct = Math.abs(Math.round(v.porcentaje * 100));
       const lado = v.pesos < 0 ? "menos" : "más";
       const dif = pct === 0 ? "Es casi igual al precio estimado." : `Son ${pesos(Math.abs(v.pesos))} ${lado} que el precio estimado (${pct} %).`;
       const [titulo, consejo] = {
         caro: ["Está caro", "Pide que te expliquen la diferencia, o úsala para negociar."],
         por_revisar: ["Parece barato, falta revisar daños", "Un precio tan bajo suele tener una razón. Mira bien las fotos y el carro, y agrega los daños que veas para saber si de verdad conviene."],
         falsa_ganga: ["No es una ganga: tiene daños", `Sin daños parecería barato, pero arreglarlos cuesta cerca de ${pesos(dano.medio)}. Contando eso, ${pedido > r.alto ? "sale caro" : "es un precio normal"}.`],
+        por_confirmar: ["Parece barato, pero vi daños", `Arreglar lo que vi en las fotos costaría cerca de ${pesos(dano.medio)}, pero una foto no muestra bien qué tan grave es un golpe. Confirma cada daño y su gravedad en la lista.`],
         barato_con_danos: ["Barato incluso con los daños", `Ya descuenta cerca de ${pesos(dano.medio)} en arreglos. Puede haber algo que no se ve: revisa choques, estado mecánico, deudas y papeles.`],
         barato: ["Está barato", "No tiene daños visibles, pero revisa choques reparados, estado mecánico, deudas y papeles antes de decidir."],
         normal: ["Está en un precio normal", "Está dentro del rango probable para un carro así."],
@@ -325,15 +346,12 @@ footer p.note{margin-top:22px;max-width:none}
     const [clase, gravedad] = $("dano").value.split("|");
     aMano.push({ clase, gravedad }); listarDanos(); mostrar();
   });
-  if (typeof DETECTOR !== "undefined") {
-    $("zona-fotos").hidden = false;
-    $("fotos").addEventListener("change", async (e) => {
-      const archivos = [...e.target.files];
-      e.target.value = ""; e.target.disabled = true;
-      await analizar(archivos);
-      e.target.disabled = false;
-    });
-  }
+  $("fotos").addEventListener("change", async (e) => {
+    const archivos = [...e.target.files];
+    e.target.value = ""; e.target.disabled = true;
+    await analizar(archivos);
+    e.target.disabled = false;
+  });
 
   $("marca").addEventListener("input", () => { $("version").value = ""; $("revisado").checked = false; alCambiarMarca(); });
   $("linea").addEventListener("input", () => { $("version").value = ""; $("revisado").checked = false; alCambiarLinea(); });

@@ -75,7 +75,7 @@ function comparar(r, pedido) {
 function juzgar(sano, r, pedido, { conDanos, revisado }) {
   const v = comparar(r, pedido);
   if (conDanos) {
-    if (v.veredicto === "barato") return { ...v, veredicto: "barato_con_danos" };
+    if (v.veredicto === "barato") return { ...v, veredicto: revisado ? "barato_con_danos" : "por_confirmar" };
     if (comparar(sano, pedido).veredicto === "barato") return { ...v, veredicto: "falsa_ganga" };
   } else if (v.veredicto === "barato" && !revisado) return { ...v, veredicto: "por_revisar" };
   return v;

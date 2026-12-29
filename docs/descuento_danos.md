@@ -29,6 +29,7 @@ Costo medio en pesos, con el rango bajo a alto entre paréntesis, en millones. E
 | Gama | Hasta 60 M económica, hasta 135 M media, más de 135 M alta | Criterio propio |
 | Costo entre gamas | Se interpola entre 40, 90 y 200 M | Evita que un carro de 61 M descuente mucho más que uno de 59 M |
 | Gravedad de abolladura | Cortes en 4,5 % y 17,6 % del área de la foto | Punto medio (geométrico) entre las medianas del dataset: 2 %, 10 % y 31 % |
+| Gravedad corregida | La que elija la persona manda sobre el área | Una foto de lejos hace ver leve un golpe fuerte |
 | Gravedad de rayón | Cortes en 1 % y 5 % del área | **Supuesto**: el dataset no trae gravedad de rayones |
 | Varias fotos | Por cada clase cuenta la foto donde más cuesta | No se puede saber si es el mismo daño, y es peor inventar un daño que omitirlo |
 | Daños que se tocan | Entre rayón, abolladura y pieza agrietada cuenta el más caro | Pintar la pieza arregla los dos |

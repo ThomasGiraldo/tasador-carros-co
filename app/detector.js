@@ -1,8 +1,12 @@
 // Detector de daños en el navegador: las fotos no salen del dispositivo.
 // Repite lo que hace Ultralytics en Python: ajustar la foto, correr la red y filtrar las detecciones.
 const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+// Modelo mas_960 del notebook 03f. Con este umbral avisa el 66 % de los daños grandes de test y señala
+// el 7 % de los carros sanos de otra fuente. Con 0,09 señalaba el 27 %, así que no conviene bajarlo.
+const CLASES = ["car-part-crack", "flat-tire", "glass-crack", "lamp-broken", "deformation", "scratch", "side-mirror-crack"];
+const DETECTOR = { modelo: "detector.onnx", tam: 960, clases: CLASES, umbrales: CLASES.map(() => 0.29) };
 const N_MASCARA = 32; // coeficientes de máscara por detección
-const IOU_REPETIDA = 0.7;
+const IOU_REPETIDA = 0.5; // dos cuadros de la misma clase que coinciden más que esto son el mismo daño
 
 // Escala la foto sin deformarla y rellena con gris hasta un cuadrado de tam x tam
 function preparar(rgba, ancho, alto, tam) {

@@ -83,3 +83,9 @@ test("a mano se respeta la gravedad elegida", () => {
     assert.equal(descontarTodo(t, 40 * M, [], [{ clase, gravedad: g }]).danos[0].gravedad, g);
   }
 });
+
+test("la gravedad corregida por la persona manda sobre el área de la foto", () => {
+  const golpe = { clase: "deformation", area: 0.009 };
+  assert.equal(descontar(t, 40 * M, [[golpe]]).danos[0].gravedad, "leve");
+  assert.equal(descontar(t, 40 * M, [[{ ...golpe, gravedad: "severa" }]]).danos[0].gravedad, "severa");
+});

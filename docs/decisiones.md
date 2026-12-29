@@ -173,3 +173,12 @@ El uso más importante de las fotos es que un carro barato no engañe por un da�
 | Por debajo del rango | La persona confirma que no hay | Está barato |
 
 Que el detector no encuentre nada en las fotos no cuenta como revisado, porque se le escapan daños.
+
+## 2026-12-29 · El detector entra a la app
+
+Se conectó el modelo `mas_960` del notebook 03f, con umbral 0,29. Corre en el navegador con ONNX. En la foto de prueba da las mismas 7 detecciones que Python, con diferencias de confianza de menos de 0,01.
+
+- **La gravedad la confirma la persona.** En la foto de prueba, un costado muy golpeado ocupaba menos del 1 % de la imagen y salía como "abolladura leve". Con esa gravedad, un carro golpeado seguía pareciendo barato. Ahora cada daño se puede corregir.
+- **Lo visto en fotos no alcanza para decir "barato".** Si el precio está por debajo del rango y hay daños en las fotos, la app dice "Parece barato, pero vi daños" hasta que la persona confirme la lista. Si no encuentra ninguno, sigue pidiendo revisar.
+- **Cuadros repetidos:** dos de la misma clase que coinciden más del 50 % cuentan como un solo daño.
+- **Peso:** la primera foto descarga unos 16 MB, entre el modelo y el motor. Las siguientes tardan cerca de 1 segundo en un computador.

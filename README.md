@@ -10,7 +10,7 @@
 - **La explicación es el modelo mismo:** cada dato suma o resta un porcentaje, sin aproximaciones por encima.
 - **Corre en el navegador**, sin servidor, y una prueba verifica que JavaScript y Python den el mismo precio.
 
-La app también descuenta los daños que marque la persona, con costos de reparación publicados en Colombia. Detectarlos en las fotos está en construcción.
+La app también busca daños en las fotos del carro y descuenta lo que cuesta arreglarlos en Colombia, para que un precio bajo no parezca una ganga cuando no lo es. Las fotos se analizan en el dispositivo y no se envían a ningún lado.
 
 ## Cómo funciona
 
@@ -26,7 +26,7 @@ Valor estimado = Valor base × Ajuste por kilometraje y región - Costo de arreg
 | **Ajuste por km y región** | ¿Cuánto cambia el precio por el kilometraje o la ciudad? | Anuncios propios | El mismo modelo |
 | **Ajuste por daños** | ¿Qué daños visibles tiene el carro y cuánto cuesta arreglarlos? | Dataset público de daños (CC BY 4.0) y costos de reparación publicados | Segmentación con YOLO11 y tabla de costos |
 
-La app recibe los datos del carro y devuelve un **rango de precio** con el desglose de cada ajuste. Los daños se agregan a mano; la versión final también los buscará en las fotos.
+La app recibe los datos del carro y devuelve un **rango de precio** con el desglose de cada ajuste. Los daños salen de las fotos o se agregan a mano, y siempre se pueden corregir.
 
 ## Estado
 
@@ -35,8 +35,8 @@ La app recibe los datos del carro y devuelve un **rango de precio** con el desgl
 | 0. Validar fuentes de datos | Hecha (ver [`docs/decisiones.md`](docs/decisiones.md)) |
 | 1. Valor base con Fasecolda | Esperando respuesta; mientras tanto sale de los anuncios propios |
 | 2. Modelo de precio con km y región | Hecha: 4.346 anuncios limpios, error mediano de 6,6 % en test |
-| 3. Detector de daños | En curso: cuatro experimentos hechos, el quinto agrega fotos de carros sanos |
-| 4. App | [Publicada](https://thomasgiraldo.github.io/tasador-carros-co/app/), con descuento por los daños que marca la persona. Falta conectar el detector |
+| 3. Detector de daños | Hecha: avisa el 66 % de los rayones y abolladuras grandes en test |
+| 4. App | [Publicada](https://thomasgiraldo.github.io/tasador-carros-co/app/), con precio, daños en fotos y aviso de falsas gangas |
 
 ## Resultados del modelo de precio
 
@@ -130,6 +130,19 @@ Después se probaron un modelo más grande, unir las tres gravedades de abolladu
 
 La matriz de confusión del modelo base muestra dos problemas distintos: las abolladuras leves casi no se detectan (el modelo no las ve), y los rayones tienen muchos falsos positivos (marca reflejos o suciedad como rayón). Para el precio, el segundo es más grave: inventar un daño le baja el valor a un carro sano.
 
+El quinto experimento ([`03f`](notebooks/fase3_detector_danos/03f_detector_danos_mas_datos.ipynb)) agregó 814 fotos con daños pequeños y 800 de carros sanos, y subió la resolución a 960. Es el que usa la app. Se eligió por lo que más le sirve a quien compra: avisar los daños grandes sin inventarlos en carros sanos.
+
+| Test, con el umbral de cada modelo | Segmentación (`03d`) | Final (`03f`) |
+|---|---|---|
+| Rayones grandes avisados (52) | 25,0 % | **73,1 %** |
+| Abolladuras grandes avisadas (114) | 28,1 % | **62,3 %** |
+| Carros sanos señalados, de otra fuente (300) | 4,0 % | 7,0 % |
+| mAP50 global | 0,570 | 0,569 |
+
+El mAP50 no cambia porque ese test no tiene carros sanos. Aun así, **se le escapa cerca de 1 de cada 3 daños grandes** y la mayoría de los pequeños, y no se ha probado con fotos de anuncios colombianos. Por eso la app nunca dice que un carro está sano: pide revisarlo.
+
+![Daños encontrados en una foto, con la gravedad de cada uno para corregirla](reports/figures/app_fotos.png)
+
 ## Estructura
 
 ```
@@ -155,5 +168,8 @@ docs/              decisiones del proyecto y su porqué
 
 - **Fasecolda**, Guía de Valores: uso sujeto a autorización. Los archivos originales no se redistribuyen en este repositorio.
 - **Daños de vehículos**: [Car Damaged Severity Detection](https://universe.roboflow.com/car-damaged-detection-e66m0/car-damaged-severity-detection), Roboflow Universe, licencia CC BY 4.0.
+- **Más fotos de daños**: [Car Parts and Car Damages](https://www.kaggle.com/datasets/humansintheloop/car-parts-and-car-damages), Humans in the Loop, CC0. La foto de ejemplo de este README sale de ahí.
+- **Carros sanos**: [Comprehensive Car Damage Detection](https://www.kaggle.com/datasets/samwash94/comprehensive-car-damage-detection), declarado CC0, pero muchas fotos llevan el logo de Encar. Se usaron para entrenar y no se redistribuyen.
+- **Detector**: `app/detector.onnx` se entrenó a partir de YOLO11 de [Ultralytics](https://github.com/ultralytics/ultralytics), con licencia AGPL-3.0, y queda bajo esa misma licencia.
 - **Fotos con precio**: [DVM-CAR](https://deepvisualmarketing.github.io), licencia CC BY-NC 4.0 (solo uso no comercial). No se redistribuyen las fotos y la app no usa ese modelo.
 - **Anuncios**: Mercado Libre (transcritos a mano) y CarroYa, WCAR y Automax (leídos con un navegador automatizado, donde robots.txt lo permite). No incluyen datos personales de los vendedores ni fotos, y no se redistribuyen. Los términos de CarroYa limitan el uso a personal y no comercial, así que este proyecto es educativo y sin fines comerciales.

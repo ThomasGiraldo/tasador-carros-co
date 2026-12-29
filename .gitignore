@@ -8,6 +8,7 @@ vision/datasets/
 vision/runs/
 *.pt
 *.onnx
+!app/detector.onnx
 
 # Python
 __pycache__/

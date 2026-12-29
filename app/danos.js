@@ -3,6 +3,7 @@
 // fotos: una lista por foto, cada una con sus detecciones:
 //   { clase: "scratch", area: 0.03, caja: [x1, y1, x2, y2] }
 //   area es la fracción de la foto que ocupa la máscara (0 a 1); caja es opcional.
+//   La gravedad sale del área, salvo que la persona la corrija: { clase, gravedad: "severa" }
 const NIVELES = ["bajo", "medio", "alto"];
 const GAMAS = ["economica", "media", "alta"];
 const GRAVEDADES = ["leve", "moderada", "severa"];
@@ -25,10 +26,15 @@ function costoPara(t, porGama, valor) {
   return costo;
 }
 
+function gravedadDe(t, d) {
+  const c = t.clases[d.clase];
+  return c.gravedad ? d.gravedad || GRAVEDADES[tramo(d.area, c.cortes_area)] : null;
+}
+
 function valorarDano(t, d, valor) {
   const c = t.clases[d.clase];
   if (!c) return null;
-  const gravedad = c.gravedad ? GRAVEDADES[tramo(d.area, c.cortes_area)] : null;
+  const gravedad = gravedadDe(t, d);
   const fuente = gravedad ? c.gravedad[gravedad] : c;
   return { clase: d.clase, nombre: c.nombre, gravedad, arreglo: fuente.arreglo, caja: d.caja,
     ...costoPara(t, fuente.costos, valor) };
@@ -71,11 +77,7 @@ function descontar(t, valor, fotos) {
 // Une los daños de las fotos con los que la persona agrega a mano: { clase, gravedad }
 function descontarTodo(t, valor, fotos, aMano) {
   const foto = descontar(t, valor, fotos);
-  const extra = aMano.map(({ clase, gravedad }) => {
-    const cortes = t.clases[clase].cortes_area;
-    const area = cortes ? [cortes[0], cortes[1], 1][GRAVEDADES.indexOf(gravedad)] : 0;
-    return valorarDano(t, { clase, area }, valor);
-  });
+  const extra = aMano.map((d) => valorarDano(t, d, valor));
   const danos = [...foto.danos, ...extra].sort((a, b) => b.medio - a.medio);
   const total = {}, sumas = {};
   for (const n of NIVELES) {
@@ -93,4 +95,4 @@ function aplicarDescuento(r, d) {
     alto: valor + Math.hypot(r.alto - r.valor, d.medio - d.bajo) };
 }
 
-if (typeof module !== "undefined") module.exports = { descontar, descontarTodo, aplicarDescuento, gamaDe };
+if (typeof module !== "undefined") module.exports = { descontar, descontarTodo, aplicarDescuento, gamaDe, gravedadDe };

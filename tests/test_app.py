@@ -71,7 +71,8 @@ def test_veredicto(pedido, esperado):
     (80, False, False, "por_revisar"),  # sin revisar no se llama barato
     (80, False, True, "barato"),
     (80, True, False, "falsa_ganga"),  # los daños explican el precio
-    (60, True, False, "barato_con_danos"),
+    (60, True, False, "por_confirmar"),  # lo visto en fotos no basta para llamarlo barato
+    (60, True, True, "barato_con_danos"),
     (100, False, False, "normal"), (121, False, False, "caro"), (111, True, False, "caro")])
 def test_no_llama_ganga_a_un_carro_con_danos(pedido, con_danos, revisado, esperado):
     sano = "{bajo: 85, valor: 100, alto: 120}"
