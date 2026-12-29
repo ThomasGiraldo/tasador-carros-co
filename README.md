@@ -65,7 +65,7 @@ El error depende de cuántos otros anuncios hay de la línea. Por eso el rango e
 | 5 a 14 | 87 | 6,9 % | 84,1 % |
 | 15 o más | 372 | 6,1 % | 82,5 % |
 
-Si se escribe el precio que piden por un carro, la app lo compara con ese rango: por encima está caro, por debajo está barato.
+Si se escribe el precio que piden por un carro, la app lo compara con ese rango: por encima está caro, por debajo parece barato. Pero un precio bajo suele esconder algo, así que la app no lo llama ganga hasta que se revisen los daños: si arreglarlos explica el precio, lo dice.
 
 **¿Importa la región?** Sí, pero poco. Efecto de cada ciudad frente al promedio, con el mismo carro y kilometraje:
 

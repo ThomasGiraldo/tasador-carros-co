@@ -39,6 +39,7 @@ button,.boton{font:inherit;font-weight:800;font-size:16px;height:46px;padding:4p
 #lista-danos li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);min-height:48px}
 #lista-danos small{color:var(--soft);font-size:14px}
 #lista-danos button{background:none;color:var(--ink);text-decoration:underline;font-weight:600;padding:4px 4px 0;height:44px}
+.check[hidden]{display:none!important}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--ink);margin:0}
 .road{background:var(--road);border-radius:14px;padding:clamp(20px,4vw,40px) clamp(14px,3vw,36px) 26px;color:#f7f5ee}
@@ -103,7 +104,9 @@ footer p.note{margin-top:22px;max-width:none}
           <label for="dano">Agregar un daño</label>
           <select id="dano"></select><button type="button" id="agregar">Agregar</button>
         </div>
+        <p class="nota">Si un golpe o un rayón pasa por varias piezas, agrégalo una vez por cada una.</p>
         <ul id="lista-danos"></ul>
+        <label class="check" id="sin-danos"><input type="checkbox" id="revisado"> Ya lo revisé y no tiene daños visibles</label>
       </fieldset>
     </form>
   </section>
@@ -198,6 +201,7 @@ footer p.note{margin-top:22px;max-width:none}
     return li;
   }
   function listarDanos() {
+    $("sin-danos").hidden = aMano.length > 0 || fotos.some((f) => f.detecciones.some((x) => !x.quitado));
     $("lista-danos").replaceChildren(
       ...fotos.flatMap((f, i) => f.detecciones.filter((x) => !x.quitado).map((x) =>
         filaDano(DESCUENTOS.clases[x.clase].nombre, `en la foto ${i + 1}`, () => { x.quitado = true; dibujar(f); }))),
@@ -262,12 +266,15 @@ footer p.note{margin-top:22px;max-width:none}
     const pedido = leerPrecio($("pedido").value), hay = pedido >= 1e6;
     $("veredicto").hidden = $("marca-pedido").hidden = !hay;
     if (hay) {
-      const v = comparar(r, pedido), pct = Math.abs(Math.round(v.porcentaje * 100));
+      const v = juzgar(sano, r, pedido, { conDanos: dano.danos.length > 0, revisado: $("revisado").checked }), pct = Math.abs(Math.round(v.porcentaje * 100));
       const lado = v.pesos < 0 ? "menos" : "más";
       const dif = pct === 0 ? "Es casi igual al precio estimado." : `Son ${pesos(Math.abs(v.pesos))} ${lado} que el precio estimado (${pct} %).`;
       const [titulo, consejo] = {
         caro: ["Está caro", "Pide que te expliquen la diferencia, o úsala para negociar."],
-        barato: ["Está barato", "Antes de emocionarte, revisa choques, estado mecánico, deudas y papeles: un precio muy bajo suele tener una razón."],
+        por_revisar: ["Parece barato, falta revisar daños", "Un precio tan bajo suele tener una razón. Mira bien las fotos y el carro, y agrega los daños que veas para saber si de verdad conviene."],
+        falsa_ganga: ["No es una ganga: tiene daños", `Sin daños parecería barato, pero arreglarlos cuesta cerca de ${pesos(dano.medio)}. Contando eso, ${pedido > r.alto ? "sale caro" : "es un precio normal"}.`],
+        barato_con_danos: ["Barato incluso con los daños", `Ya descuenta cerca de ${pesos(dano.medio)} en arreglos. Puede haber algo que no se ve: revisa choques, estado mecánico, deudas y papeles.`],
+        barato: ["Está barato", "No tiene daños visibles, pero revisa choques reparados, estado mecánico, deudas y papeles antes de decidir."],
         normal: ["Está en un precio normal", "Está dentro del rango probable para un carro así."],
       }[v.veredicto];
       $("v-titulo").textContent = titulo;
@@ -328,8 +335,8 @@ footer p.note{margin-top:22px;max-width:none}
     });
   }
 
-  $("marca").addEventListener("input", () => { $("version").value = ""; alCambiarMarca(); });
-  $("linea").addEventListener("input", () => { $("version").value = ""; alCambiarLinea(); });
+  $("marca").addEventListener("input", () => { $("version").value = ""; $("revisado").checked = false; alCambiarMarca(); });
+  $("linea").addEventListener("input", () => { $("version").value = ""; $("revisado").checked = false; alCambiarLinea(); });
   $("km").addEventListener("change", () => { const k = leerKm(); $("km").value = k ? num.format(k) : ""; });
   $("pedido").addEventListener("change", () => { const p = leerPrecio($("pedido").value); if (p >= 1e6) $("pedido").value = num.format(p); });
   $("ficha").addEventListener("input", mostrar);
@@ -338,7 +345,7 @@ footer p.note{margin-top:22px;max-width:none}
   mostrar();
 
   // Conserva lo escrito si la página se actualiza mientras está abierta
-  const campos = ["marca", "linea", "anio", "km", "ciudad", "combustible", "caja", "hibrido", "version", "blindado", "pedido"];
+  const campos = ["marca", "linea", "anio", "km", "ciudad", "combustible", "caja", "hibrido", "version", "blindado", "revisado", "pedido"];
   const leer = (id) => ($(id).type === "checkbox" ? $(id).checked : $(id).value);
   window.claude?.hot?.snapshot(() => ({ ...Object.fromEntries(campos.map((id) => [id, leer(id)])), aMano }));
   const restaurar = (d) => {

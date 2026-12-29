@@ -67,6 +67,19 @@ def test_veredicto(pedido, esperado):
     assert _js(f"t.comparar({{bajo: 85, valor: 100, alto: 120}}, {pedido}).veredicto") == esperado
 
 
+@pytest.mark.parametrize("pedido, con_danos, revisado, esperado", [
+    (80, False, False, "por_revisar"),  # sin revisar no se llama barato
+    (80, False, True, "barato"),
+    (80, True, False, "falsa_ganga"),  # los daños explican el precio
+    (60, True, False, "barato_con_danos"),
+    (100, False, False, "normal"), (121, False, False, "caro"), (111, True, False, "caro")])
+def test_no_llama_ganga_a_un_carro_con_danos(pedido, con_danos, revisado, esperado):
+    sano = "{bajo: 85, valor: 100, alto: 120}"
+    r = "{bajo: 70, valor: 88, alto: 110}" if con_danos else sano
+    opciones = json.dumps({"conDanos": con_danos, "revisado": revisado})
+    assert _js(f"t.juzgar({sano}, {r}, {pedido}, {opciones}).veredicto") == esperado
+
+
 @pytest.mark.parametrize("texto, pesos", [
     ("95", 95_000_000), ("95,5", 95_500_000), ("95 millones", 95_000_000),
     ("$ 95.000.000", 95_000_000), ("95000000", 95_000_000), ("120.500.000", 120_500_000), ("", 0)])

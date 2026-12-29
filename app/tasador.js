@@ -71,6 +71,16 @@ function comparar(r, pedido) {
   return { veredicto, pesos: pedido - r.valor, porcentaje: pedido / r.valor - 1 };
 }
 
+// Un precio bajo solo se llama barato si ya se revisaron los daños. `sano` es la tasación sin ellos
+function juzgar(sano, r, pedido, { conDanos, revisado }) {
+  const v = comparar(r, pedido);
+  if (conDanos) {
+    if (v.veredicto === "barato") return { ...v, veredicto: "barato_con_danos" };
+    if (comparar(sano, pedido).veredicto === "barato") return { ...v, veredicto: "falsa_ganga" };
+  } else if (v.veredicto === "barato" && !revisado) return { ...v, veredicto: "por_revisar" };
+  return v;
+}
+
 // "95", "95,5" o "95 millones" son millones; "95.000.000" son pesos
 function leerPrecio(texto) {
   const t = texto.trim().toLowerCase();
@@ -79,4 +89,4 @@ function leerPrecio(texto) {
   return Number(t.replace(/\D/g, ""));
 }
 
-if (typeof module !== "undefined") module.exports = { tasar, comparar, leerPrecio };
+if (typeof module !== "undefined") module.exports = { tasar, comparar, juzgar, leerPrecio };

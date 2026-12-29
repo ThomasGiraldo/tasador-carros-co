@@ -160,3 +160,16 @@ El error mediano bajó en 28 de las 40 divisiones y el medio en 37. La mejora to
 - **Otras ciudades:** entran como "Otra" y la app no las ofrece.
 - **Líneas ambiguas:** se excluyen "BMW M", "BMW i", "Mercedes-Benz AMG" y "Mitsubishi Wagon", que son títulos cortados y juntan carros muy distintos.
 - **Uso no comercial:** los términos de CarroYa solo permiten el uso personal y no comercial. Si la app llegara a venderse o a tener publicidad, hay que quitar esos anuncios y volver a entrenar.
+
+## 2026-12-26 · Una ganga se confirma revisando los daños
+
+El uso más importante de las fotos es que un carro barato no engañe por un daño grande. Por eso la app compara el precio pedido dos veces, sin daños y con daños:
+
+| Precio pedido | Daños | La app dice |
+|---|---|---|
+| Por debajo del rango | Sin revisar | Parece barato, falta revisar daños |
+| Por debajo del rango | Marcados, y explican el precio | No es una ganga: tiene daños |
+| Por debajo del rango | Marcados, y no alcanzan a explicarlo | Barato incluso con los daños |
+| Por debajo del rango | La persona confirma que no hay | Está barato |
+
+Que el detector no encuentre nada en las fotos no cuenta como revisado, porque se le escapan daños.
